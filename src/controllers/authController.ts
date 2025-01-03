@@ -25,6 +25,29 @@ const loginSchema = z.object({
 	password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
+const getUserIdFromToken = (token: string): number => {
+	try {
+		const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
+		return decoded.userId;
+	} catch {
+		throw new Error("Token inválido ou expirado");
+	}
+};
+
+// Função para buscar usuário no banco de dados
+const findUserById = async (userId: number) => {
+	const user = await prisma.user.findUnique({ where: { id: userId } });
+	if (!user) throw new Error("Usuário não encontrado");
+	return user;
+};
+
+// Função para buscar meta no banco de dados
+const findGoalById = async (goalId: number) => {
+	const goal = await prisma.goal.findUnique({ where: { id: goalId } });
+	if (!goal) throw new Error("Meta não encontrada");
+	return goal;
+};
+
 // Registro de usuário
 export const register = async (req: Request, res: Response): Promise<void> => {
 	try {
@@ -149,6 +172,50 @@ export const createGoals = async (
 	} catch (error) {
 		console.error(error);
 		res.status(500).json({ error: "Erro ao criar a meta." });
+	}
+};
+
+// Delete Goal
+export const deleteGoal = async (
+	req: Request,
+	res: Response,
+): Promise<void> => {
+	try {
+		// Validação do token
+		const token = req.headers.authorization?.split(" ")[1];
+		if (!token) {
+			res.status(401).json({ error: "Token não fornecido" });
+			return;
+		}
+
+		const userId = getUserIdFromToken(token);
+
+		// Verificação do usuário
+		await findUserById(userId);
+
+		// Busca e verificação da meta
+		const { goalId } = req.params;
+		const goal = await findGoalById(Number(goalId));
+
+		if (goal.userId !== userId) {
+			res.status(403).json({ error: "Acesso negado" });
+			return;
+		}
+
+		// Exclusão da meta
+		await prisma.goal.delete({ where: { id: Number(goalId) } });
+		res.status(200).json({ message: "Meta deletada com sucesso." });
+	} catch (error) {
+		console.error(error);
+		if (error instanceof Error) {
+			if (error.message === "Token inválido ou expirado") {
+				res.status(401).json({ error: error.message });
+			} else {
+				res.status(404).json({ error: error.message });
+			}
+		} else {
+			res.status(500).json({ error: "Erro ao deletar a meta." });
+		}
 	}
 };
 

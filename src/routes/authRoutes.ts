@@ -1,6 +1,7 @@
 import express from "express";
 import {
 	createGoals,
+	deleteGoal,
 	getGoals,
 	login,
 	register,
@@ -13,5 +14,6 @@ router.post("/register", register);
 router.post("/login", login);
 router.post("/goals", createGoals);
 router.get("/goals/:userId", authenticateToken, getGoals);
+router.delete("/goals/:goalId", deleteGoal);
 
 export default router;
