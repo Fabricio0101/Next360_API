@@ -5,17 +5,18 @@ import authRoutes from "./routes/authRoutes";
 
 const app = express();
 
+// Configurações de middleware
 app.use(
 	cors({
-		origin: "http://localhost:3000",
+		origin: process.env.CLIENT_URL || "http://localhost:3000",
 		methods: ["GET", "POST", "PUT", "DELETE"],
 		credentials: true,
 	}),
 );
-
 app.use(express.json());
+
+// Rotas
 app.use(authRoutes);
 
-app.listen(3001, () => {
-	console.log("Server running on http://localhost:3001");
-});
+// Exporta o app para a Vercel
+export default app;
