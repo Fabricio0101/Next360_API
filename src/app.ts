@@ -6,10 +6,11 @@ import authRoutes from "./routes/authRoutes";
 const app = express();
 const prisma = new PrismaClient();
 
-// Configurações de middleware
+const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
+
 app.use(
 	cors({
-		origin: process.env.CLIENT_URL || "http://localhost:3000",
+		origin: clientUrl,
 		methods: ["GET", "POST", "PUT", "DELETE"],
 		credentials: true,
 	}),
@@ -17,12 +18,15 @@ app.use(
 
 app.use(express.json());
 
-// Rotas
 app.get("/", (req, res) => {
 	res.send("API Running!");
 });
 
 app.use(authRoutes);
 
-// Exporta o app para o ambiente da Vercel
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+	console.log(`Servidor rodando em http://localhost:${PORT}`);
+});
+
 export default app;
