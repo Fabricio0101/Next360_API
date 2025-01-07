@@ -14,9 +14,9 @@
 		"zod": "^3.24.1"
 	},
 	"scripts": {
-		"dev": "nodemon src/server.ts",
+		"dev": "nodemon src/app.ts",
 		"build": "tsc",
-		"start": "node dist/server.js",
+		"start": "node dist/app.js",
 		"lint": "eslint . --ext .ts",
 		"format": "prettier --write ."
 	},
