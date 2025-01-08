@@ -16,6 +16,7 @@
 	"scripts": {
 		"dev": "nodemon src/app.ts",
 		"build": "tsc && prisma generate && next build",
+		"postinstall": "prisma generate",
 		"start": "node dist/app.js",
 		"lint": "eslint . --ext .ts",
 		"format": "prettier --write ."
