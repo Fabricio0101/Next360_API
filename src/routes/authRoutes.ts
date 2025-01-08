@@ -1,4 +1,3 @@
-import cors from "cors";
 import express from "express";
 import {
 	createGoals,
@@ -14,7 +13,7 @@ const router = express.Router();
 
 router.post("/register", register);
 router.post("/login", login);
-router.post("/goals", cors(), createGoals);
+router.post("/goals", createGoals);
 router.get("/goals/:userId", authenticateToken, getGoals);
 router.delete("/goals/:goalId", deleteGoal);
 
