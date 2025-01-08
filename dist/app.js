@@ -20,7 +20,7 @@ app.get("/", (req, res) => {
     res.send("API Running!");
 });
 app.use(authRoutes_1.default);
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3002;
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
 });
