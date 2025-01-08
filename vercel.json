@@ -11,6 +11,5 @@
 			"src": "/(.*)",
 			"dest": "dist/app.js"
 		}
-	],
-	"postbuild": "prisma generate"
+	]
 }
