@@ -6,11 +6,7 @@ import authRoutes from "./routes/authRoutes";
 const app = express();
 const prisma = new PrismaClient();
 
-const allowedOrigins = [
-	"http://localhost:3000",
-	"https://next360.vercel.app",
-	"*",
-];
+const allowedOrigins = ["http://localhost:3000", "https://next360.vercel.app"];
 
 app.use(
 	cors({
@@ -26,6 +22,8 @@ app.use(
 		allowedHeaders: ["Content-Type", "Authorization"],
 	}),
 );
+
+app.use(express.json());
 
 app.get("/", (req, res) => {
 	res.send("API Running!");
