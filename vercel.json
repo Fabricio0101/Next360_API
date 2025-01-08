@@ -2,21 +2,14 @@
 	"version": 2,
 	"builds": [
 		{
-			"src": "server.ts",
+			"src": "dist/app.js",
 			"use": "@vercel/node"
 		}
 	],
 	"routes": [
 		{
-			"src": "/",
-			"methods": ["POST", "OPTIONS"],
-			"headers": {
-				"Access-Control-Allow-Origin": "http://localhost:3000",
-				"Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-				"Access-Control-Allow-Headers": "Content-Type, Authorization",
-				"Access-Control-Allow-Credentials": "true"
-			},
-			"dest": "/server.ts"
+			"src": "/(.*)",
+			"dest": "dist/app.js"
 		}
 	]
 }
