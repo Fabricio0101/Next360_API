@@ -6,11 +6,17 @@ import authRoutes from "./routes/authRoutes";
 const app = express();
 const prisma = new PrismaClient();
 
-const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
+const allowedOrigins = ["http://localhost:3000"];
 
 app.use(
 	cors({
-		origin: clientUrl,
+		origin: (origin, callback) => {
+			if (!origin || allowedOrigins.includes(origin)) {
+				callback(null, true);
+			} else {
+				callback(new Error("Not allowed by CORS"));
+			}
+		},
 		methods: ["GET", "POST", "PUT", "DELETE"],
 		credentials: true,
 	}),
