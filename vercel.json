@@ -8,7 +8,7 @@
 	],
 	"routes": [
 		{
-			"src": "/goals",
+			"src": "/",
 			"methods": ["POST", "OPTIONS"],
 			"headers": {
 				"Access-Control-Allow-Origin": "http://localhost:3000",
