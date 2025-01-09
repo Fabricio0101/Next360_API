@@ -6,18 +6,16 @@ import authRoutes from "./routes/authRoutes";
 const app = express();
 const prisma = new PrismaClient();
 
-// Configurando CORS
 app.use(
 	cors({
-		origin: "https://next360.vercel.app",
+		origin: ["https://next360.vercel.app"],
 		methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
 		credentials: true,
-		allowedHeaders: "*",
+		allowedHeaders: ["Content-Type", "Authorization"],
 	}),
 );
 
 app.options("*", (req, res) => {
-	res.header("Access-Control-Allow-Origin", "*");
 	res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS,PUT,DELETE");
 	res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
 	res.sendStatus(200);
