@@ -7,7 +7,7 @@ const app = express();
 const prisma = new PrismaClient();
 
 const corsOptions = {
-	origin: "https://next360.vercel.app/",
+	origin: "https://next360.vercel.app",
 	methods: ["GET", "POST", "PUT", "DELETE"],
 	credentials: true,
 };
