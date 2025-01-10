@@ -4,6 +4,7 @@ import {
 	deleteGoal,
 	getGoals,
 	login,
+	logout,
 	register,
 } from "../controllers/authController";
 import { authenticateToken } from "../middleware/authMiddleware";
@@ -12,8 +13,9 @@ const router = express.Router();
 
 router.post("/register", register);
 router.post("/login", login);
-router.post("/goals", createGoals);
+router.post("/logout", logout);
+router.post("/goals", authenticateToken, createGoals);
 router.get("/goals/:userId", authenticateToken, getGoals);
-router.delete("/goals/:goalId", deleteGoal);
+router.delete("/goals/:goalId", authenticateToken, deleteGoal);
 
 export default router;

@@ -7,7 +7,18 @@ const app = express();
 const prisma = new PrismaClient();
 
 const corsOptions = {
-	origin: "https://next360.vercel.app",
+	// biome-ignore lint/suspicious/noExplicitAny: <explanation>
+	origin: (origin: any, callback: any) => {
+		const allowedOrigins = [
+			"https://next360.vercel.app",
+			"http://localhost:3000",
+		];
+		if (!origin || allowedOrigins.includes(origin)) {
+			callback(null, true);
+		} else {
+			callback(new Error("Not allowed by CORS"));
+		}
+	},
 	methods: ["GET", "POST", "PUT", "DELETE"],
 	allowedHeaders: ["Content-Type", "Authorization"],
 	credentials: true,

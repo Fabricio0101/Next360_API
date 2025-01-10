@@ -109,6 +109,29 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 	}
 };
 
+// Logout do usuário
+export const logout = async (req: Request, res: Response): Promise<void> => {
+	try {
+		const token = req.headers.authorization?.split(" ")[1];
+
+		if (!token) {
+			res.status(400).json({ error: "Token não fornecido." });
+			return;
+		}
+
+		await prisma.revokedToken.create({
+			data: {
+				token,
+			},
+		});
+
+		res.status(200).json({ message: "Logout bem-sucedido." });
+	} catch (error) {
+		console.error("Erro ao realizar logout:", error);
+		res.status(500).json({ error: "Erro interno no servidor." });
+	}
+};
+
 // Create Goal
 export const createGoals = async (
 	req: Request,
