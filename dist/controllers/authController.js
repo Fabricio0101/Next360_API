@@ -33,14 +33,12 @@ const getUserIdFromToken = (token) => {
         throw new Error("Token inválido ou expirado");
     }
 };
-// Função para buscar usuário no banco de dados
 const findUserById = async (userId) => {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user)
         throw new Error("Usuário não encontrado");
     return user;
 };
-// Função para buscar meta no banco de dados
 const findGoalById = async (goalId) => {
     const goal = await prisma.goal.findUnique({ where: { id: goalId } });
     if (!goal)
@@ -50,23 +48,21 @@ const findGoalById = async (goalId) => {
 // Registro de usuário
 const register = async (req, res) => {
     try {
-        const data = registerSchema.parse(req.body); // Valida os dados de entrada
+        const data = registerSchema.parse(req.body);
         const { email, password, name } = data;
-        // Hash da senha
         const hashedPassword = await (0, hash_1.hashPassword)(password);
-        // Criação do usuário no banco de dados
         const user = await prisma.user.create({
             data: { email, password: hashedPassword, name },
         });
         res.status(201).json({
             message: "User registered successfully.",
-            user: { id: user.id, email: user.email, name: user.name }, // Não retorna a senha
+            user: { id: user.id, email: user.email, name: user.name },
         });
     }
     catch (error) {
         console.error("Erro no registro:", error);
         if (error instanceof zod_1.z.ZodError) {
-            res.status(400).json({ error: error.errors }); // Retorna os erros de validação
+            res.status(400).json({ error: error.errors });
         }
         else {
             res.status(500).json({ error: "Erro interno" });

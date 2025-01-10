@@ -9,18 +9,18 @@ const express_1 = __importDefault(require("express"));
 const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const app = (0, express_1.default)();
 const prisma = new client_1.PrismaClient();
-const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
-app.use((0, cors_1.default)({
-    origin: clientUrl,
+const corsOptions = {
+    origin: "https://next360.vercel.app/",
     methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true,
-}));
+};
+app.use((0, cors_1.default)(corsOptions));
 app.use(express_1.default.json());
 app.get("/", (req, res) => {
     res.send("API Running!");
 });
 app.use(authRoutes_1.default);
-const PORT = process.env.PORT || 3002;
+const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
 });
