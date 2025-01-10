@@ -9,11 +9,12 @@ const prisma = new PrismaClient();
 const corsOptions = {
 	origin: "https://next360.vercel.app",
 	methods: ["GET", "POST", "PUT", "DELETE"],
+	allowedHeaders: ["Content-Type", "Authorization"],
 	credentials: true,
 };
 
 app.use(cors(corsOptions));
-
+app.options("*", cors(corsOptions));
 app.use(express.json());
 
 app.get("/", (req, res) => {
