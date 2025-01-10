@@ -10,11 +10,13 @@ const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const app = (0, express_1.default)();
 const prisma = new client_1.PrismaClient();
 const corsOptions = {
-    origin: "https://next360.vercel.app/",
+    origin: "https://next360.vercel.app",
     methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
 };
 app.use((0, cors_1.default)(corsOptions));
+app.options("*", (0, cors_1.default)(corsOptions));
 app.use(express_1.default.json());
 app.get("/", (req, res) => {
     res.send("API Running!");
