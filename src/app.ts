@@ -1,9 +1,18 @@
 import { PrismaClient } from "@prisma/client";
+import cors from "cors";
 import express from "express";
 import authRoutes from "./routes/authRoutes";
 
 const app = express();
 const prisma = new PrismaClient();
+
+const corsOptions = {
+	origin: "https://next360.vercel.app/",
+	methods: ["GET", "POST", "PUT", "DELETE"],
+	credentials: true,
+};
+
+app.use(cors(corsOptions));
 
 app.use(express.json());
 
