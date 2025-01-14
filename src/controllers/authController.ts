@@ -34,14 +34,12 @@ const getUserIdFromToken = (token: string): number => {
 	}
 };
 
-// Função para buscar usuário no banco de dados
 const findUserById = async (userId: number) => {
 	const user = await prisma.user.findUnique({ where: { id: userId } });
 	if (!user) throw new Error("Usuário não encontrado");
 	return user;
 };
 
-// Função para buscar meta no banco de dados
 const findGoalById = async (goalId: number) => {
 	const goal = await prisma.goal.findUnique({ where: { id: goalId } });
 	if (!goal) throw new Error("Meta não encontrada");
@@ -51,25 +49,23 @@ const findGoalById = async (goalId: number) => {
 // Registro de usuário
 export const register = async (req: Request, res: Response): Promise<void> => {
 	try {
-		const data = registerSchema.parse(req.body); // Valida os dados de entrada
+		const data = registerSchema.parse(req.body);
 		const { email, password, name } = data;
 
-		// Hash da senha
 		const hashedPassword = await hashPassword(password);
 
-		// Criação do usuário no banco de dados
 		const user = await prisma.user.create({
 			data: { email, password: hashedPassword, name },
 		});
 
 		res.status(201).json({
 			message: "User registered successfully.",
-			user: { id: user.id, email: user.email, name: user.name }, // Não retorna a senha
+			user: { id: user.id, email: user.email, name: user.name },
 		});
 	} catch (error) {
 		console.error("Erro no registro:", error);
 		if (error instanceof z.ZodError) {
-			res.status(400).json({ error: error.errors }); // Retorna os erros de validação
+			res.status(400).json({ error: error.errors });
 		} else {
 			res.status(500).json({ error: "Erro interno" });
 		}
@@ -110,6 +106,29 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 		} else {
 			res.status(500).json({ error: "Erro interno" });
 		}
+	}
+};
+
+// Logout do usuário
+export const logout = async (req: Request, res: Response): Promise<void> => {
+	try {
+		const token = req.headers.authorization?.split(" ")[1];
+
+		if (!token) {
+			res.status(400).json({ error: "Token não fornecido." });
+			return;
+		}
+
+		await prisma.revokedToken.create({
+			data: {
+				token,
+			},
+		});
+
+		res.status(200).json({ message: "Logout bem-sucedido." });
+	} catch (error) {
+		console.error("Erro ao realizar logout:", error);
+		res.status(500).json({ error: "Erro interno no servidor." });
 	}
 };
 

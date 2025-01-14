@@ -21,12 +21,18 @@ model Goal {
   name          String
   creationData  DateTime
   duration      Int
-  initialGoal   Int
-  dailyGoal     Int
-  superGoal     Int
-  megaGoal      Int
-  sparthaGoal   Int
+  initialGoal   Float
+  dailyGoal     Float
+  superGoal     Float
+  megaGoal      Float
+  sparthaGoal   Float
   userId        Int
   user          User     @relation(fields: [userId], references: [id])
+}
+
+model RevokedToken {
+  id        String   @id @default(cuid())
+  token     String   @unique           
+  revokedAt DateTime @default(now())    
 }
 
