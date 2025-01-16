@@ -96,9 +96,15 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 			expiresIn: "1h",
 		});
 
-		res
-			.status(200)
-			.json({ message: "Login successful.", token, userId: user.id });
+		res.status(200).json({
+			message: "Login successful.",
+			token,
+			userId: user.id,
+			user: {
+				name: user.name,
+				email: user.email,
+			},
+		});
 	} catch (error) {
 		console.error("Erro no login:", error);
 		if (error instanceof z.ZodError) {
