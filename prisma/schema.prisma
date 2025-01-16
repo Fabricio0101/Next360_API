@@ -30,3 +30,9 @@ model Goal {
   user          User     @relation(fields: [userId], references: [id])
 }
 
+model RevokedToken {
+  id        String   @id @default(cuid())
+  token     String   @unique           
+  revokedAt DateTime @default(now())    
+}
+
