@@ -96,6 +96,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 			expiresIn: "1h",
 		});
 
+		res.cookie("token", token, {
+			httpOnly: true,
+			secure: process.env.NODE_ENV === "production",
+			sameSite: "none",
+			maxAge: 3600000,
+		});
+
 		res.status(200).json({
 			message: "Login successful.",
 			token,
