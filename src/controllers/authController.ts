@@ -75,34 +75,30 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 // Login do usuário
 export const login = async (req: Request, res: Response): Promise<void> => {
 	try {
+		// Valida os dados de entrada
 		const data = loginSchema.parse(req.body);
 		const { email, password } = data;
 
+		// Busca o usuário pelo e-mail
 		const user = await prisma.user.findUnique({ where: { email } });
-
 		if (!user) {
 			res.status(401).json({ error: "Invalid credentials." });
 			return;
 		}
 
+		// Verifica a senha
 		const isPasswordValid = await comparePassword(password, user.password);
-
 		if (!isPasswordValid) {
 			res.status(401).json({ error: "Invalid credentials." });
 			return;
 		}
 
+		// Gera o token JWT
 		const token = jwt.sign({ userId: user.id }, JWT_SECRET, {
 			expiresIn: "1h",
 		});
 
-		res.cookie("token", token, {
-			httpOnly: true,
-			secure: process.env.NODE_ENV === "production",
-			sameSite: "none",
-			maxAge: 3600000,
-		});
-
+		// Retorna a resposta de sucesso
 		res.status(200).json({
 			message: "Login successful.",
 			token,
@@ -114,10 +110,12 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 		});
 	} catch (error) {
 		console.error("Erro no login:", error);
+
+		// Tratamento de erros
 		if (error instanceof z.ZodError) {
 			res.status(400).json({ error: error.errors });
 		} else {
-			res.status(500).json({ error: "Erro interno" });
+			res.status(500).json({ error: "Internal server error." });
 		}
 	}
 };
