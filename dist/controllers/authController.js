@@ -75,7 +75,15 @@ const login = async (req, res) => {
     try {
         const data = loginSchema.parse(req.body);
         const { email, password } = data;
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({
+            where: { email },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                password: true,
+            },
+        });
         if (!user) {
             res.status(401).json({ error: "Invalid credentials." });
             return;
@@ -88,17 +96,24 @@ const login = async (req, res) => {
         const token = jsonwebtoken_1.default.sign({ userId: user.id }, JWT_SECRET, {
             expiresIn: "1h",
         });
-        res
-            .status(200)
-            .json({ message: "Login successful.", token, userId: user.id });
+        res.status(200).json({
+            message: "Login successful.",
+            token,
+            userId: user.id,
+            user: {
+                name: user.name,
+                email: user.email,
+            },
+        });
     }
     catch (error) {
         console.error("Erro no login:", error);
+        // Tratamento de erros
         if (error instanceof zod_1.z.ZodError) {
             res.status(400).json({ error: error.errors });
         }
         else {
-            res.status(500).json({ error: "Erro interno" });
+            res.status(500).json({ error: "Internal server error." });
         }
     }
 };

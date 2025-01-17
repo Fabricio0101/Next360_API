@@ -106,7 +106,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 			message: "Login successful.",
 			token,
 			userId: user.id,
-			user,
+			user: {
+				name: user.name,
+				email: user.email,
+			},
 		});
 	} catch (error) {
 		console.error("Erro no login:", error);
