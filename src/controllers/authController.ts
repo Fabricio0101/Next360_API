@@ -210,6 +210,52 @@ export const createGoals = async (
 	}
 };
 
+// Update Goal
+export const updateMeanGoal = async (
+	req: Request,
+	res: Response,
+): Promise<void> => {
+	try {
+		const token = req.headers.authorization?.split(" ")[1];
+		if (!token) {
+			res.status(401).json({ error: "Token não fornecido" });
+			return;
+		}
+
+		const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
+		const userId = decoded.userId;
+
+		const { goalId } = req.params; // Pegando o ID da meta pela URL
+		const { meanGoal } = req.body; // Pegando apenas o campo a ser atualizado
+
+		if (meanGoal === undefined) {
+			res.status(400).json({ error: "meanGoal é obrigatório" });
+			return;
+		}
+
+		// Verifica se a meta existe e pertence ao usuário autenticado
+		const goal = await prisma.goal.findUnique({
+			where: { id: Number(goalId), userId },
+		});
+
+		if (!goal) {
+			res.status(404).json({ error: "Meta não encontrada" });
+			return;
+		}
+
+		// Atualiza apenas o campo meanGoal
+		const updatedGoal = await prisma.goal.update({
+			where: { id: Number(goalId) },
+			data: { meanGoal },
+		});
+
+		res.status(200).json(updatedGoal);
+	} catch (error) {
+		console.error(error);
+		res.status(500).json({ error: "Erro ao atualizar a meta." });
+	}
+};
+
 // Delete Goal
 export const deleteGoal = async (
 	req: Request,
