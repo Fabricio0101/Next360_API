@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getGoals = exports.deleteGoal = exports.createGoals = exports.login = exports.register = void 0;
+exports.getGoals = exports.deleteGoal = exports.createGoals = exports.logout = exports.login = exports.register = void 0;
 const client_1 = require("@prisma/client");
 const dotenv_1 = __importDefault(require("dotenv"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
@@ -75,7 +75,15 @@ const login = async (req, res) => {
     try {
         const data = loginSchema.parse(req.body);
         const { email, password } = data;
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({
+            where: { email },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                password: true,
+            },
+        });
         if (!user) {
             res.status(401).json({ error: "Invalid credentials." });
             return;
@@ -88,21 +96,49 @@ const login = async (req, res) => {
         const token = jsonwebtoken_1.default.sign({ userId: user.id }, JWT_SECRET, {
             expiresIn: "1h",
         });
-        res
-            .status(200)
-            .json({ message: "Login successful.", token, userId: user.id });
+        res.status(200).json({
+            message: "Login successful.",
+            token,
+            userId: user.id,
+            user: {
+                name: user.name,
+                email: user.email,
+            },
+        });
     }
     catch (error) {
         console.error("Erro no login:", error);
+        // Tratamento de erros
         if (error instanceof zod_1.z.ZodError) {
             res.status(400).json({ error: error.errors });
         }
         else {
-            res.status(500).json({ error: "Erro interno" });
+            res.status(500).json({ error: "Internal server error." });
         }
     }
 };
 exports.login = login;
+// Logout do usuário
+const logout = async (req, res) => {
+    try {
+        const token = req.headers.authorization?.split(" ")[1];
+        if (!token) {
+            res.status(400).json({ error: "Token não fornecido." });
+            return;
+        }
+        await prisma.revokedToken.create({
+            data: {
+                token,
+            },
+        });
+        res.status(200).json({ message: "Logout bem-sucedido." });
+    }
+    catch (error) {
+        console.error("Erro ao realizar logout:", error);
+        res.status(500).json({ error: "Erro interno no servidor." });
+    }
+};
+exports.logout = logout;
 // Create Goal
 const createGoals = async (req, res) => {
     try {
