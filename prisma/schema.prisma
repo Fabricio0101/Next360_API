@@ -21,6 +21,7 @@ model Goal {
   name          String
   creationData  DateTime
   duration      Int
+  meanGoal      Int    @default(0)
   initialGoal   Float
   dailyGoal     Float
   superGoal     Float
