@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getGoals = exports.deleteGoal = exports.createGoals = exports.logout = exports.login = exports.register = void 0;
+exports.getGoals = exports.deleteGoal = exports.updateMeanGoal = exports.createGoals = exports.logout = exports.login = exports.register = void 0;
 const client_1 = require("@prisma/client");
 const dotenv_1 = __importDefault(require("dotenv"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
@@ -156,12 +156,13 @@ const createGoals = async (req, res) => {
             res.status(404).json({ error: "Usuário não encontrado" });
             return;
         }
-        const { name, creationData, duration, initialGoal, dailyGoal, superGoal, megaGoal, sparthaGoal, } = req.body;
+        const { name, creationData, duration, meanGoal, initialGoal, dailyGoal, superGoal, megaGoal, sparthaGoal, } = req.body;
         const newGoal = await prisma.goal.create({
             data: {
                 name,
                 creationData,
                 duration,
+                meanGoal,
                 initialGoal,
                 dailyGoal,
                 superGoal,
@@ -182,6 +183,43 @@ const createGoals = async (req, res) => {
     }
 };
 exports.createGoals = createGoals;
+// Update Goal
+const updateMeanGoal = async (req, res) => {
+    try {
+        const token = req.headers.authorization?.split(" ")[1];
+        if (!token) {
+            res.status(401).json({ error: "Token não fornecido" });
+            return;
+        }
+        const decoded = jsonwebtoken_1.default.verify(token, JWT_SECRET);
+        const userId = decoded.userId;
+        const { goalId } = req.params; // Pegando o ID da meta pela URL
+        const { meanGoal } = req.body; // Pegando apenas o campo a ser atualizado
+        if (meanGoal === undefined) {
+            res.status(400).json({ error: "meanGoal é obrigatório" });
+            return;
+        }
+        // Verifica se a meta existe e pertence ao usuário autenticado
+        const goal = await prisma.goal.findUnique({
+            where: { id: Number(goalId), userId },
+        });
+        if (!goal) {
+            res.status(404).json({ error: "Meta não encontrada" });
+            return;
+        }
+        // Atualiza apenas o campo meanGoal
+        const updatedGoal = await prisma.goal.update({
+            where: { id: Number(goalId) },
+            data: { meanGoal },
+        });
+        res.status(200).json(updatedGoal);
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Erro ao atualizar a meta." });
+    }
+};
+exports.updateMeanGoal = updateMeanGoal;
 // Delete Goal
 const deleteGoal = async (req, res) => {
     try {

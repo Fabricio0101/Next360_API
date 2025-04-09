@@ -11,6 +11,7 @@ router.post("/register", authController_1.register);
 router.post("/login", authController_1.login);
 router.post("/logout", authController_1.logout);
 router.post("/goals", authMiddleware_1.authenticateToken, authController_1.createGoals);
+router.patch("/goals/:goalId", authMiddleware_1.authenticateToken, authController_1.updateMeanGoal);
 router.get("/goals/:userId", authMiddleware_1.authenticateToken, authController_1.getGoals);
 router.delete("/goals/:goalId", authMiddleware_1.authenticateToken, authController_1.deleteGoal);
 exports.default = router;
