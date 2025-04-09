@@ -34,7 +34,7 @@ app.get("/", (req, res) => {
 	res.send("API Running!");
 });
 
-app.use("/api", authRoutes);
+app.use("/api/:path*", authRoutes);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
