@@ -9,11 +9,12 @@ const prisma = new PrismaClient();
 const corsOptions = {
 	// biome-ignore lint/suspicious/noExplicitAny: <explanation>
 	origin: (origin: any, callback: any) => {
-		const allowedOrigins = [
-			"https://next360.app.br",
-			"https://next360.vercel.app",
-			"http://localhost:3000",
-		];
+		const allowedOrigins = ["https://next360.app.br", "http://localhost:3000"];
+
+		const cleanOrigin = origin?.replace(/\/$/, "");
+
+		console.log("Origin recebida:", cleanOrigin);
+
 		if (!origin || allowedOrigins.includes(origin)) {
 			callback(null, true);
 		} else {
