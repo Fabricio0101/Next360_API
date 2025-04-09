@@ -10,6 +10,7 @@ const corsOptions = {
 	// biome-ignore lint/suspicious/noExplicitAny: <explanation>
 	origin: (origin: any, callback: any) => {
 		const allowedOrigins = [
+			"https://next360.app.br",
 			"https://next360.vercel.app",
 			"http://localhost:3000",
 		];
