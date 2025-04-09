@@ -32,7 +32,7 @@ app.use(express_1.default.json());
 app.get("/", (req, res) => {
     res.send("API Running!");
 });
-app.use("/api/:path*", authRoutes_1.default);
+app.use(authRoutes_1.default);
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
