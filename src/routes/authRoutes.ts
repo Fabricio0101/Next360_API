@@ -1,18 +1,21 @@
 import express from "express";
+import { restrictToOrigin } from "src/middleware/authAdminMiddleware";
 import {
 	createGoals,
 	deleteGoal,
 	getGoals,
 	login,
 	logout,
-	register,
+	registerAdmin,
+	registerCollaborator,
 	updateMeanGoal,
 } from "../controllers/authController";
 import { authenticateToken } from "../middleware/authMiddleware";
 
 const router = express.Router();
 
-router.post("/register", register);
+router.post("/user/register", registerCollaborator);
+router.post("/admin/register", restrictToOrigin, registerAdmin);
 router.post("/login", login);
 router.post("/logout", logout);
 router.post("/goals", authenticateToken, createGoals);

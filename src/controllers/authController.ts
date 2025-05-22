@@ -46,16 +46,54 @@ const findGoalById = async (goalId: number) => {
 	return goal;
 };
 
-// Registro de usuário
-export const register = async (req: Request, res: Response): Promise<void> => {
+// Registro de Admin
+export const registerAdmin = async (
+	req: Request,
+	res: Response,
+): Promise<void> => {
 	try {
 		const data = registerSchema.parse(req.body);
-		const { email, password, name } = data;
-
-		const hashedPassword = await hashPassword(password);
+		const hashedPassword = await hashPassword(data.password);
 
 		const user = await prisma.user.create({
-			data: { email, password: hashedPassword, name },
+			data: {
+				email: data.email,
+				password: hashedPassword,
+				name: data.name,
+				role: "ADMIN",
+			},
+		});
+
+		res.status(201).json({
+			message: "User registered successfully.",
+			user: { id: user.id, email: user.email, name: user.name },
+		});
+	} catch (error) {
+		console.error("Erro no registro:", error);
+		if (error instanceof z.ZodError) {
+			res.status(400).json({ error: error.errors });
+		} else {
+			res.status(500).json({ error: "Erro interno" });
+		}
+	}
+};
+
+// Registro de Colaborador
+export const registerCollaborator = async (
+	req: Request,
+	res: Response,
+): Promise<void> => {
+	try {
+		const data = registerSchema.parse(req.body);
+		const hashedPassword = await hashPassword(data.password);
+
+		const user = await prisma.user.create({
+			data: {
+				email: data.email,
+				password: hashedPassword,
+				name: data.name,
+				role: "COLLABORATOR",
+			},
 		});
 
 		res.status(201).json({
@@ -85,6 +123,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 				name: true,
 				email: true,
 				password: true,
+				role: true,
 			},
 		});
 		if (!user) {
@@ -109,6 +148,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 			user: {
 				name: user.name,
 				email: user.email,
+				role: user.role,
 			},
 		});
 	} catch (error) {
@@ -303,6 +343,7 @@ export const deleteGoal = async (
 // Get Goal
 export const getGoals = async (req: Request, res: Response): Promise<void> => {
 	try {
+		// biome-ignore lint/suspicious/noExplicitAny: <explanation>
 		const userIdFromToken = (req as any).user?.userId;
 
 		if (!userIdFromToken) {
@@ -310,6 +351,7 @@ export const getGoals = async (req: Request, res: Response): Promise<void> => {
 			return;
 		}
 
+		// biome-ignore lint/suspicious/noExplicitAny: <explanation>
 		if (userIdFromToken !== (req as any).user?.userId) {
 			res.status(403).json({ error: "Acesso negado. Usuário não autorizado." });
 			return;

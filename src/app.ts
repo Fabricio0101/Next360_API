@@ -4,16 +4,12 @@ import express from "express";
 import authRoutes from "./routes/authRoutes";
 
 const app = express();
-const prisma = new PrismaClient();
+new PrismaClient();
 
 const corsOptions = {
 	// biome-ignore lint/suspicious/noExplicitAny: <explanation>
 	origin: (origin: any, callback: any) => {
-		const allowedOrigins = [
-			"https://next360.app.br",
-			"http://localhost:3000",
-			"http://localhost:8081",
-		];
+		const allowedOrigins = ["https://next360.app.br", "http://localhost:3000"];
 
 		const cleanOrigin = origin?.replace(/\/$/, "");
 
