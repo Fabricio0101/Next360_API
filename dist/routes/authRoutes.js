@@ -15,7 +15,7 @@ router.post("/login", authController_1.login);
 router.post("/logout", authController_1.logout);
 router.post("/goals", authMiddleware_1.authenticateToken, authController_1.createGoals);
 router.patch("/goals/:goalId", authMiddleware_1.authenticateToken, authController_1.updateMeanGoal);
-router.get("/goals/:userId", authMiddleware_1.authenticateToken, authController_1.getGoals);
+router.get("/goals", authMiddleware_1.authenticateToken, authController_1.getGoals);
 router.delete("/goals/:goalId", authMiddleware_1.authenticateToken, authController_1.deleteGoal);
 router.post("/messages", authController_1.sendMessage);
 router.get("/messages", authController_1.getMessages);

@@ -361,7 +361,7 @@ exports.deleteGoal = deleteGoal;
 const getGoals = async (req, res) => {
     try {
         // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-        const userIdFromToken = req.user?.userId;
+        const userIdFromToken = req.user?.id;
         if (!userIdFromToken) {
             res.status(401).json({ error: "Token inválido ou não fornecido" });
             return;

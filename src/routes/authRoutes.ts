@@ -25,7 +25,7 @@ router.post("/login", login);
 router.post("/logout", logout);
 router.post("/goals", authenticateToken, createGoals);
 router.patch("/goals/:goalId", authenticateToken, updateMeanGoal);
-router.get("/goals/:userId", authenticateToken, getGoals);
+router.get("/goals", authenticateToken, getGoals);
 router.delete("/goals/:goalId", authenticateToken, deleteGoal);
 router.post("/messages", sendMessage);
 router.get("/messages", getMessages);
