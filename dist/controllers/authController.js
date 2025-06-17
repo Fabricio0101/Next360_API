@@ -3,11 +3,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getGoals = exports.deleteGoal = exports.updateMeanGoal = exports.createGoals = exports.logout = exports.login = exports.register = void 0;
+exports.getMessages = exports.sendMessage = exports.getAllUsers = exports.getGoals = exports.deleteGoal = exports.updateUser = exports.updateMeanGoal = exports.createGoals = exports.logout = exports.login = exports.registerCollaborator = exports.registerAdmin = void 0;
+const node_fs_1 = __importDefault(require("node:fs"));
 const client_1 = require("@prisma/client");
 const dotenv_1 = __importDefault(require("dotenv"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const zod_1 = require("zod");
+const cloudinary_1 = __importDefault(require("../lib/cloudinary"));
 const hash_1 = require("../utils/hash");
 const prisma = new client_1.PrismaClient();
 dotenv_1.default.config();
@@ -45,14 +47,18 @@ const findGoalById = async (goalId) => {
         throw new Error("Meta não encontrada");
     return goal;
 };
-// Registro de usuário
-const register = async (req, res) => {
+// Registro de Admin
+const registerAdmin = async (req, res) => {
     try {
         const data = registerSchema.parse(req.body);
-        const { email, password, name } = data;
-        const hashedPassword = await (0, hash_1.hashPassword)(password);
+        const hashedPassword = await (0, hash_1.hashPassword)(data.password);
         const user = await prisma.user.create({
-            data: { email, password: hashedPassword, name },
+            data: {
+                email: data.email,
+                password: hashedPassword,
+                name: data.name,
+                role: "ADMIN",
+            },
         });
         res.status(201).json({
             message: "User registered successfully.",
@@ -69,7 +75,44 @@ const register = async (req, res) => {
         }
     }
 };
-exports.register = register;
+exports.registerAdmin = registerAdmin;
+// Registro de Colaborador
+const registerCollaborator = async (req, res) => {
+    try {
+        const data = registerSchema.parse(req.body);
+        const hashedPassword = await (0, hash_1.hashPassword)(data.password);
+        if (!req.user || req.user.role !== "ADMIN") {
+            res.status(403).json({
+                error: "Apenas administradores podem cadastrar colaboradores.",
+            });
+            return;
+        }
+        const adminId = req.user.id;
+        const user = await prisma.user.create({
+            data: {
+                email: data.email,
+                password: hashedPassword,
+                name: data.name,
+                role: "COLLABORATOR",
+                admin: { connect: { id: adminId } },
+            },
+        });
+        res.status(201).json({
+            message: "User registered successfully.",
+            user: { id: user.id, email: user.email, name: user.name },
+        });
+    }
+    catch (error) {
+        console.error("Erro no registro:", error);
+        if (error instanceof zod_1.z.ZodError) {
+            res.status(400).json({ error: error.errors });
+        }
+        else {
+            res.status(500).json({ error: "Erro interno" });
+        }
+    }
+};
+exports.registerCollaborator = registerCollaborator;
 // Login do usuário
 const login = async (req, res) => {
     try {
@@ -81,7 +124,12 @@ const login = async (req, res) => {
                 id: true,
                 name: true,
                 email: true,
+                phone: true,
+                address: true,
+                imagemPerfil: true,
+                imagemCapa: true,
                 password: true,
+                role: true,
             },
         });
         if (!user) {
@@ -103,6 +151,11 @@ const login = async (req, res) => {
             user: {
                 name: user.name,
                 email: user.email,
+                phone: user.phone,
+                address: user.address,
+                imagemPerfil: user.imagemPerfil,
+                imagemCapa: user.imagemCapa,
+                role: user.role,
             },
         });
     }
@@ -220,6 +273,51 @@ const updateMeanGoal = async (req, res) => {
     }
 };
 exports.updateMeanGoal = updateMeanGoal;
+// update User
+const updateUser = async (req, res) => {
+    const userId = Number(req.params.id);
+    const { name, email, phone, address } = req.body;
+    const files = req.files;
+    try {
+        console.log("req.body:", req.body);
+        let imagemPerfilUrl;
+        let imagemCapaUrl;
+        if (files?.imagemPerfil) {
+            const result = await cloudinary_1.default.uploader.upload(files.imagemPerfil[0].path);
+            imagemPerfilUrl = result.secure_url;
+            node_fs_1.default.unlinkSync(files.imagemPerfil[0].path);
+        }
+        if (files?.imagemCapa) {
+            const result = await cloudinary_1.default.uploader.upload(files.imagemCapa[0].path);
+            imagemCapaUrl = result.secure_url;
+            node_fs_1.default.unlinkSync(files.imagemCapa[0].path);
+        }
+        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+        const updateData = {};
+        if (name !== undefined)
+            updateData.name = name;
+        if (email !== undefined)
+            updateData.email = email;
+        if (address !== undefined)
+            updateData.address = address;
+        if (phone !== undefined)
+            updateData.phone = phone;
+        if (imagemPerfilUrl)
+            updateData.imagemPerfil = imagemPerfilUrl;
+        if (imagemCapaUrl)
+            updateData.imagemCapa = imagemCapaUrl;
+        const updatedUser = await prisma.user.update({
+            where: { id: userId },
+            data: updateData,
+        });
+        res.json(updatedUser);
+    }
+    catch (error) {
+        console.error("Erro ao atualizar usuário:", error);
+        res.status(500).json({ error: "Erro interno ao atualizar o usuário." });
+    }
+};
+exports.updateUser = updateUser;
 // Delete Goal
 const deleteGoal = async (req, res) => {
     try {
@@ -262,11 +360,13 @@ exports.deleteGoal = deleteGoal;
 // Get Goal
 const getGoals = async (req, res) => {
     try {
+        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
         const userIdFromToken = req.user?.userId;
         if (!userIdFromToken) {
             res.status(401).json({ error: "Token inválido ou não fornecido" });
             return;
         }
+        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
         if (userIdFromToken !== req.user?.userId) {
             res.status(403).json({ error: "Acesso negado. Usuário não autorizado." });
             return;
@@ -282,3 +382,70 @@ const getGoals = async (req, res) => {
     }
 };
 exports.getGoals = getGoals;
+// Listar todos os usuários
+const getAllUsers = async (req, res) => {
+    try {
+        const users = await prisma.user.findMany({
+            select: { id: true, name: true, email: true },
+        });
+        res.json(users);
+    }
+    catch (error) {
+        res.status(500).json({ error: "Erro ao buscar usuários" });
+    }
+};
+exports.getAllUsers = getAllUsers;
+// Enviar mensagem
+const sendMessage = async (req, res) => {
+    const { senderId, receiverId, content } = req.body;
+    if (!senderId || !receiverId || !content) {
+        res.status(400).json({ error: "Todos os campos são obrigatórios." });
+        return;
+    }
+    try {
+        const message = await prisma.message.create({
+            data: {
+                senderId,
+                receiverId,
+                content,
+            },
+        });
+        res.status(201).json(message);
+        return;
+    }
+    catch (error) {
+        console.error("Erro ao enviar mensagem:", error);
+        res.status(500).json({ error: "Erro interno ao enviar mensagem." });
+        return;
+    }
+};
+exports.sendMessage = sendMessage;
+// Listar mensagens
+const getMessages = async (req, res) => {
+    const { userId1, userId2 } = req.query;
+    if (!userId1 || !userId2) {
+        res
+            .status(400)
+            .json({ error: "Parâmetros obrigatórios: userId1 e userId2." });
+        return;
+    }
+    try {
+        const messages = await prisma.message.findMany({
+            where: {
+                OR: [
+                    { senderId: Number(userId1), receiverId: Number(userId2) },
+                    { senderId: Number(userId2), receiverId: Number(userId1) },
+                ],
+            },
+            orderBy: { createdAt: "asc" },
+        });
+        res.json(messages);
+        return;
+    }
+    catch (error) {
+        console.error("Erro ao buscar mensagens:", error);
+        res.status(500).json({ error: "Erro interno ao buscar mensagens." });
+        return;
+    }
+};
+exports.getMessages = getMessages;

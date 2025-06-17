@@ -20,8 +20,35 @@ model User {
   goals     Goal[]
   role      Role @default(COLLABORATOR)
 
+  address     String?
+  phone       String?
+  imagemPerfil String?
+  imagemCapa   String?
+
+  messagesSent     Message[] @relation("MessagesSent")
+  messagesReceived Message[] @relation("MessagesReceived")
+
+  adminId     Int?       
+  admin       User?        @relation("AdminToCollaborators", fields: [adminId], references: [id])
+  collaborators User[]     @relation("AdminToCollaborators")
+
+
   @@index([role])
 }
+
+model Message {
+  id          Int   @id @default(autoincrement())
+  content     String
+  senderId    Int
+  receiverId  Int
+  createdAt   DateTime @default(now())
+
+  sender   User @relation("MessagesSent", fields: [senderId], references: [id])
+  receiver User @relation("MessagesReceived", fields: [receiverId], references: [id])
+
+  @@index([senderId, receiverId])
+}
+
 
 model Goal {
   id            Int      @id @default(autoincrement())

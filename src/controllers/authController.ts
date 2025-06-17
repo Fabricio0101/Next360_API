@@ -1,8 +1,11 @@
+import fs from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import dotenv from "dotenv";
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import type { AuthenticatedRequest } from "src/types/express";
 import { z } from "zod";
+import cloudinary from "../lib/cloudinary";
 import { comparePassword, hashPassword } from "../utils/hash";
 
 const prisma = new PrismaClient();
@@ -80,12 +83,20 @@ export const registerAdmin = async (
 
 // Registro de Colaborador
 export const registerCollaborator = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
 	try {
 		const data = registerSchema.parse(req.body);
 		const hashedPassword = await hashPassword(data.password);
+		if (!req.user || req.user.role !== "ADMIN") {
+			res.status(403).json({
+				error: "Apenas administradores podem cadastrar colaboradores.",
+			});
+			return;
+		}
+
+		const adminId = req.user.id;
 
 		const user = await prisma.user.create({
 			data: {
@@ -93,6 +104,7 @@ export const registerCollaborator = async (
 				password: hashedPassword,
 				name: data.name,
 				role: "COLLABORATOR",
+				admin: { connect: { id: adminId } },
 			},
 		});
 
@@ -122,6 +134,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 				id: true,
 				name: true,
 				email: true,
+				phone: true,
+				address: true,
+				imagemPerfil: true,
+				imagemCapa: true,
 				password: true,
 				role: true,
 			},
@@ -148,6 +164,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 			user: {
 				name: user.name,
 				email: user.email,
+				phone: user.phone,
+				address: user.address,
+				imagemPerfil: user.imagemPerfil,
+				imagemCapa: user.imagemCapa,
 				role: user.role,
 			},
 		});
@@ -296,6 +316,58 @@ export const updateMeanGoal = async (
 	}
 };
 
+// update User
+export const updateUser = async (req: Request, res: Response) => {
+	const userId = Number(req.params.id);
+	const { name, email, phone, address } = req.body;
+	const files = req.files as {
+		imagemPerfil?: Express.Multer.File[];
+		imagemCapa?: Express.Multer.File[];
+	};
+
+	try {
+		console.log("req.body:", req.body);
+
+		let imagemPerfilUrl: string | undefined;
+		let imagemCapaUrl: string | undefined;
+
+		if (files?.imagemPerfil) {
+			const result = await cloudinary.uploader.upload(
+				files.imagemPerfil[0].path,
+			);
+			imagemPerfilUrl = result.secure_url;
+			fs.unlinkSync(files.imagemPerfil[0].path);
+		}
+
+		if (files?.imagemCapa) {
+			const result = await cloudinary.uploader.upload(files.imagemCapa[0].path);
+			imagemCapaUrl = result.secure_url;
+			fs.unlinkSync(files.imagemCapa[0].path);
+		}
+
+		// biome-ignore lint/suspicious/noExplicitAny: <explanation>
+		const updateData: any = {};
+
+		if (name !== undefined) updateData.name = name;
+		if (email !== undefined) updateData.email = email;
+		if (address !== undefined) updateData.address = address;
+		if (phone !== undefined) updateData.phone = phone;
+
+		if (imagemPerfilUrl) updateData.imagemPerfil = imagemPerfilUrl;
+		if (imagemCapaUrl) updateData.imagemCapa = imagemCapaUrl;
+
+		const updatedUser = await prisma.user.update({
+			where: { id: userId },
+			data: updateData,
+		});
+
+		res.json(updatedUser);
+	} catch (error) {
+		console.error("Erro ao atualizar usuário:", error);
+		res.status(500).json({ error: "Erro interno ao atualizar o usuário." });
+	}
+};
+
 // Delete Goal
 export const deleteGoal = async (
 	req: Request,
@@ -365,5 +437,82 @@ export const getGoals = async (req: Request, res: Response): Promise<void> => {
 	} catch (error) {
 		console.error(error);
 		res.status(500).json({ error: "Erro ao buscar metas." });
+	}
+};
+
+// Listar todos os usuários
+export const getAllUsers = async (req: Request, res: Response) => {
+	try {
+		const users = await prisma.user.findMany({
+			select: { id: true, name: true, email: true },
+		});
+
+		res.json(users);
+	} catch (error) {
+		res.status(500).json({ error: "Erro ao buscar usuários" });
+	}
+};
+
+// Enviar mensagem
+export const sendMessage = async (
+	req: Request,
+	res: Response,
+): Promise<void> => {
+	const { senderId, receiverId, content } = req.body;
+
+	if (!senderId || !receiverId || !content) {
+		res.status(400).json({ error: "Todos os campos são obrigatórios." });
+		return;
+	}
+
+	try {
+		const message = await prisma.message.create({
+			data: {
+				senderId,
+				receiverId,
+				content,
+			},
+		});
+
+		res.status(201).json(message);
+		return;
+	} catch (error) {
+		console.error("Erro ao enviar mensagem:", error);
+		res.status(500).json({ error: "Erro interno ao enviar mensagem." });
+		return;
+	}
+};
+
+// Listar mensagens
+export const getMessages = async (
+	req: Request,
+	res: Response,
+): Promise<void> => {
+	const { userId1, userId2 } = req.query;
+
+	if (!userId1 || !userId2) {
+		res
+			.status(400)
+			.json({ error: "Parâmetros obrigatórios: userId1 e userId2." });
+		return;
+	}
+
+	try {
+		const messages = await prisma.message.findMany({
+			where: {
+				OR: [
+					{ senderId: Number(userId1), receiverId: Number(userId2) },
+					{ senderId: Number(userId2), receiverId: Number(userId1) },
+				],
+			},
+			orderBy: { createdAt: "asc" },
+		});
+
+		res.json(messages);
+		return;
+	} catch (error) {
+		console.error("Erro ao buscar mensagens:", error);
+		res.status(500).json({ error: "Erro interno ao buscar mensagens." });
+		return;
 	}
 };

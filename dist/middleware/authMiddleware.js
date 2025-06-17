@@ -22,9 +22,7 @@ async function authenticateToken(req, res, next) {
             res.status(403).json({ error: "Token foi revogado." });
             return;
         }
-        const decoded = jsonwebtoken_1.default.verify(token, JWT_SECRET, {
-            ignoreExpiration: false,
-        });
+        const decoded = jsonwebtoken_1.default.verify(token, JWT_SECRET);
         const currentTime = Math.floor(Date.now() / 1000);
         if (decoded.exp < currentTime) {
             await prisma.revokedToken.create({
@@ -33,8 +31,7 @@ async function authenticateToken(req, res, next) {
             res.status(403).json({ error: "Token expirado. Você foi desconectado." });
             return;
         }
-        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-        req.user = decoded;
+        req.user = { id: decoded.id, role: decoded.role };
         next();
     }
     catch (error) {

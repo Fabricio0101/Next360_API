@@ -1,26 +1,42 @@
 import express from "express";
-import { restrictToOrigin } from "src/middleware/authAdminMiddleware";
+import multer from "multer";
 import {
 	createGoals,
 	deleteGoal,
+	getAllUsers,
 	getGoals,
+	getMessages,
 	login,
 	logout,
 	registerAdmin,
 	registerCollaborator,
+	sendMessage,
 	updateMeanGoal,
+	updateUser,
 } from "../controllers/authController";
 import { authenticateToken } from "../middleware/authMiddleware";
 
+const upload = multer({ dest: "uploads/" });
 const router = express.Router();
 
 router.post("/user/register", registerCollaborator);
-router.post("/admin/register", restrictToOrigin, registerAdmin);
+router.post("/admin/register", registerAdmin);
 router.post("/login", login);
 router.post("/logout", logout);
 router.post("/goals", authenticateToken, createGoals);
 router.patch("/goals/:goalId", authenticateToken, updateMeanGoal);
 router.get("/goals/:userId", authenticateToken, getGoals);
 router.delete("/goals/:goalId", authenticateToken, deleteGoal);
+router.post("/messages", sendMessage);
+router.get("/messages", getMessages);
+router.get("/users", authenticateToken, getAllUsers);
+router.put(
+	"/users/:id",
+	upload.fields([
+		{ name: "imagemPerfil", maxCount: 1 },
+		{ name: "imagemCapa", maxCount: 1 },
+	]),
+	updateUser,
+);
 
 export default router;

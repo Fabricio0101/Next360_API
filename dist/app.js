@@ -8,15 +8,11 @@ const cors_1 = __importDefault(require("cors"));
 const express_1 = __importDefault(require("express"));
 const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const app = (0, express_1.default)();
-const prisma = new client_1.PrismaClient();
+new client_1.PrismaClient();
 const corsOptions = {
     // biome-ignore lint/suspicious/noExplicitAny: <explanation>
     origin: (origin, callback) => {
-        const allowedOrigins = [
-            "https://next360.app.br",
-            "http://localhost:3000",
-            "http://localhost:8081",
-        ];
+        const allowedOrigins = ["https://next360.app.br", "http://localhost:3000"];
         const cleanOrigin = origin?.replace(/\/$/, "");
         console.log("Origin recebida:", cleanOrigin);
         if (!origin || allowedOrigins.includes(origin)) {

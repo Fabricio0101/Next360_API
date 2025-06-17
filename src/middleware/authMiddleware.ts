@@ -1,12 +1,13 @@
 import { PrismaClient } from "@prisma/client";
-import type { NextFunction, Request, Response } from "express";
+import type { NextFunction, Response } from "express";
 import jwt from "jsonwebtoken";
+import type { AuthenticatedRequest } from "../types/express";
 
 const JWT_SECRET = process.env.JWT_SECRET || "";
 const prisma = new PrismaClient();
 
 export async function authenticateToken(
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 	next: NextFunction,
 ): Promise<void> {
@@ -27,9 +28,11 @@ export async function authenticateToken(
 			return;
 		}
 
-		const decoded = jwt.verify(token, JWT_SECRET, {
-			ignoreExpiration: false,
-		}) as { exp: number };
+		const decoded = jwt.verify(token, JWT_SECRET) as {
+			id: number;
+			role: "ADMIN" | "COLLABORATOR";
+			exp: number;
+		};
 
 		const currentTime = Math.floor(Date.now() / 1000);
 		if (decoded.exp < currentTime) {
@@ -39,8 +42,8 @@ export async function authenticateToken(
 			res.status(403).json({ error: "Token expirado. Você foi desconectado." });
 			return;
 		}
-		// biome-ignore lint/suspicious/noExplicitAny: <explanation>
-		(req as any).user = decoded;
+
+		req.user = { id: decoded.id, role: decoded.role };
 
 		next();
 	} catch (error) {
