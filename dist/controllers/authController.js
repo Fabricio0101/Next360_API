@@ -141,7 +141,7 @@ const login = async (req, res) => {
             res.status(401).json({ error: "Invalid credentials." });
             return;
         }
-        const token = jsonwebtoken_1.default.sign({ userId: user.id }, JWT_SECRET, {
+        const token = jsonwebtoken_1.default.sign({ id: user.id, role: user.role }, JWT_SECRET, {
             expiresIn: "1h",
         });
         res.status(200).json({

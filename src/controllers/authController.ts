@@ -153,7 +153,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 			return;
 		}
 
-		const token = jwt.sign({ userId: user.id }, JWT_SECRET, {
+		const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, {
 			expiresIn: "1h",
 		});
 
