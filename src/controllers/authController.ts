@@ -89,6 +89,7 @@ export const registerCollaborator = async (
 	try {
 		const data = registerSchema.parse(req.body);
 		const hashedPassword = await hashPassword(data.password);
+
 		if (!req.user || req.user.role !== "ADMIN") {
 			res.status(403).json({
 				error: "Apenas administradores podem cadastrar colaboradores.",
@@ -326,8 +327,6 @@ export const updateUser = async (req: Request, res: Response) => {
 	};
 
 	try {
-		console.log("req.body:", req.body);
-
 		let imagemPerfilUrl: string | undefined;
 		let imagemCapaUrl: string | undefined;
 

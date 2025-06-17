@@ -19,7 +19,7 @@ import { authenticateToken } from "../middleware/authMiddleware";
 const upload = multer({ dest: "uploads/" });
 const router = express.Router();
 
-router.post("/user/register", registerCollaborator);
+router.post("/user/register", authenticateToken, registerCollaborator);
 router.post("/admin/register", registerAdmin);
 router.post("/login", login);
 router.post("/logout", logout);

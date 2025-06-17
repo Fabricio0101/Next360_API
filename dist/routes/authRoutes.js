@@ -9,7 +9,7 @@ const authController_1 = require("../controllers/authController");
 const authMiddleware_1 = require("../middleware/authMiddleware");
 const upload = (0, multer_1.default)({ dest: "uploads/" });
 const router = express_1.default.Router();
-router.post("/user/register", authController_1.registerCollaborator);
+router.post("/user/register", authMiddleware_1.authenticateToken, authController_1.registerCollaborator);
 router.post("/admin/register", authController_1.registerAdmin);
 router.post("/login", authController_1.login);
 router.post("/logout", authController_1.logout);

@@ -279,7 +279,6 @@ const updateUser = async (req, res) => {
     const { name, email, phone, address } = req.body;
     const files = req.files;
     try {
-        console.log("req.body:", req.body);
         let imagemPerfilUrl;
         let imagemCapaUrl;
         if (files?.imagemPerfil) {

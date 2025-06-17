@@ -12,7 +12,6 @@ const corsOptions = {
 		const allowedOrigins = ["https://next360.app.br", "http://localhost:3000"];
 
 		const cleanOrigin = origin?.replace(/\/$/, "");
-
 		console.log("Origin recebida:", cleanOrigin);
 
 		if (!origin || allowedOrigins.includes(origin)) {
