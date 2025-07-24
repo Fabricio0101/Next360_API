@@ -4,8 +4,8 @@ import {
 	createGoals,
 	deleteGoal,
 	getAllUsers,
+	getConversation,
 	getGoals,
-	getMessages,
 	login,
 	logout,
 	registerAdmin,
@@ -28,7 +28,7 @@ router.patch("/goals/:goalId", authenticateToken, updateMeanGoal);
 router.get("/goals", authenticateToken, getGoals);
 router.delete("/goals/:goalId", authenticateToken, deleteGoal);
 router.post("/messages", sendMessage);
-router.get("/messages", getMessages);
+router.get("/conversation", getConversation);
 router.get("/users", authenticateToken, getAllUsers);
 router.put(
 	"/users/:id",
