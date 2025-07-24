@@ -452,24 +452,33 @@ export const getAllUsers = async (req: Request, res: Response) => {
 	}
 };
 
-// Enviar mensagem
 export const sendMessage = async (
 	req: Request,
 	res: Response,
 ): Promise<void> => {
 	const { senderId, receiverId, content } = req.body;
 
-	if (!senderId || !receiverId || !content) {
-		res.status(400).json({ error: "Todos os campos são obrigatórios." });
-		return;
-	}
-
 	try {
+		if (!senderId || !receiverId || !content) {
+			res.status(400).json({ message: "Dados obrigatórios ausentes." });
+			return;
+		}
+
+		const [sender, receiver] = await Promise.all([
+			prisma.user.findUnique({ where: { id: Number(senderId) } }),
+			prisma.user.findUnique({ where: { id: Number(receiverId) } }),
+		]);
+
+		if (!sender || !receiver) {
+			res.status(404).json({ message: "Usuário(s) não encontrado(s)." });
+			return;
+		}
+
 		const message = await prisma.message.create({
 			data: {
-				senderId,
-				receiverId,
 				content,
+				senderId: Number(senderId),
+				receiverId: Number(receiverId),
 			},
 		});
 
@@ -477,24 +486,16 @@ export const sendMessage = async (
 		return;
 	} catch (error) {
 		console.error("Erro ao enviar mensagem:", error);
-		res.status(500).json({ error: "Erro interno ao enviar mensagem." });
+		res.status(500).json({ message: "Erro interno do servidor." });
 		return;
 	}
 };
 
-// Listar mensagens
-export const getMessages = async (
+export const getConversation = async (
 	req: Request,
 	res: Response,
 ): Promise<void> => {
-	const { userId1, userId2 } = req.query;
-
-	if (!userId1 || !userId2) {
-		res
-			.status(400)
-			.json({ error: "Parâmetros obrigatórios: userId1 e userId2." });
-		return;
-	}
+	const { userId1, userId2 } = req.params;
 
 	try {
 		const messages = await prisma.message.findMany({
@@ -507,11 +508,11 @@ export const getMessages = async (
 			orderBy: { createdAt: "asc" },
 		});
 
-		res.json(messages);
+		res.status(200).json(messages);
 		return;
 	} catch (error) {
 		console.error("Erro ao buscar mensagens:", error);
-		res.status(500).json({ error: "Erro interno ao buscar mensagens." });
+		res.status(500).json({ message: "Erro interno do servidor." });
 		return;
 	}
 };
