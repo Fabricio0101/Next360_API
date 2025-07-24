@@ -4,6 +4,7 @@ import {
 	createGoals,
 	deleteGoal,
 	getAllUsers,
+	getChatContacts,
 	getConversation,
 	getGoals,
 	login,
@@ -28,7 +29,8 @@ router.patch("/goals/:goalId", authenticateToken, updateMeanGoal);
 router.get("/goals", authenticateToken, getGoals);
 router.delete("/goals/:goalId", authenticateToken, deleteGoal);
 router.post("/messages", sendMessage);
-router.get("/conversation", getConversation);
+router.get("/conversation/:userId1/:userId2", getConversation);
+router.get("/contacts/:userId", getChatContacts);
 router.get("/users", authenticateToken, getAllUsers);
 router.put(
 	"/users/:id",

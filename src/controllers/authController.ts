@@ -516,3 +516,66 @@ export const getConversation = async (
 		return;
 	}
 };
+
+export const getChatContacts = async (
+	req: Request,
+	res: Response,
+): Promise<void> => {
+	const { userId } = req.params;
+
+	try {
+		const id = Number(userId);
+
+		const sentTo = await prisma.message.findMany({
+			where: { senderId: id },
+			select: { receiver: true },
+		});
+
+		const receivedFrom = await prisma.message.findMany({
+			where: { receiverId: id },
+			select: { sender: true },
+		});
+
+		// biome-ignore lint/suspicious/noExplicitAny: <explanation>
+		const usersMap = new Map<number, any>();
+
+		// biome-ignore lint/complexity/noForEach: <explanation>
+		[...sentTo, ...receivedFrom].forEach((entry) => {
+			const user = "receiver" in entry ? entry.receiver : entry.sender;
+			if (user) usersMap.set(user.id, user);
+		});
+
+		const uniqueUsers = Array.from(usersMap.values());
+
+		// Buscar última mensagem entre o userId e cada contato
+		const contactsWithLastMessage = await Promise.all(
+			uniqueUsers.map(async (user) => {
+				const lastMessage = await prisma.message.findFirst({
+					where: {
+						OR: [
+							{ senderId: id, receiverId: user.id },
+							{ senderId: user.id, receiverId: id },
+						],
+					},
+					orderBy: { createdAt: "desc" },
+				});
+
+				return {
+					...user,
+					lastMessage: lastMessage
+						? {
+								content: lastMessage.content,
+								createdAt: lastMessage.createdAt,
+								senderId: lastMessage.senderId,
+							}
+						: null,
+				};
+			}),
+		);
+
+		res.json(contactsWithLastMessage);
+	} catch (error) {
+		console.error("Erro ao buscar contatos:", error);
+		res.status(500).json({ message: "Erro interno do servidor." });
+	}
+};
