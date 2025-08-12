@@ -1,7 +1,12 @@
 import { PrismaClient } from "@prisma/client";
 import cors from "cors";
 import express from "express";
-import authRoutes from "./routes/authRoutes";
+import authRoutes from "./routes/auth.routes";
+import chatRouter from "./routes/chat.routes";
+import clientsRouter from "./routes/clients.routes";
+import goalsRouter from "./routes/goals.routes";
+import salesRouter from "./routes/sales.routes";
+import userRouter from "./routes/user.routes";
 
 const app = express();
 new PrismaClient();
@@ -33,7 +38,12 @@ app.get("/", (req, res) => {
 	res.send("API Running!");
 });
 
-app.use(authRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/chat", chatRouter);
+app.use("/api", clientsRouter);
+app.use("/api", goalsRouter);
+app.use("/api", salesRouter);
+app.use("/api/users", userRouter);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {

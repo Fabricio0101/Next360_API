@@ -34,6 +34,8 @@ model User {
 
 
   @@index([role])
+  Sales Sales[]
+  Client Client[]
 }
 
 model Message {
@@ -49,7 +51,6 @@ model Message {
   @@index([senderId, receiverId])
 }
 
-
 model Goal {
   id            Int      @id @default(autoincrement())
   name          String
@@ -61,8 +62,42 @@ model Goal {
   superGoal     Float
   megaGoal      Float
   sparthaGoal   Float
+
+  salesId       Int     @unique
+  sales         Sales   @relation(fields: [salesId], references: [id])
+
   userId        Int
   user          User     @relation(fields: [userId], references: [id])
+}
+
+model Sales {
+  id            Int       @id @default(autoincrement())
+  coupleName    String
+  value         Float
+  qualification String
+  createdAt     DateTime  @default(now())
+  
+  userId        Int
+  user          User      @relation(fields: [userId], references: [id])
+  
+  clientId      Int
+  client        Client    @relation(fields: [clientId], references: [id])
+
+  Goal Goal[]
+}
+
+model Client {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  
+  sales     Sales[]
 }
 
 model RevokedToken {

@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const sales_controller_1 = require("../controllers/sales.controller");
+const salesRouter = (0, express_1.Router)();
+salesRouter.post("/create-sale", sales_controller_1.createSale);
+salesRouter.get("/sales", sales_controller_1.getAllSales);
+salesRouter.get("/sales/:id", sales_controller_1.getSaleById);
+salesRouter.put("/update-sales/:id", sales_controller_1.updateSale);
+salesRouter.delete("/delete-sales/:id", sales_controller_1.deleteSale);
+exports.default = salesRouter;

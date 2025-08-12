@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const client_controller_1 = require("../controllers/client.controller");
+const clientsRouter = (0, express_1.Router)();
+clientsRouter.post("/create-clients", client_controller_1.createClient);
+clientsRouter.get("/clients", client_controller_1.getAllClients);
+clientsRouter.get("/clients/:id", client_controller_1.getClientById);
+clientsRouter.put("/update-clients/:id", client_controller_1.updateClient);
+clientsRouter.delete("/delete-clients/:id", client_controller_1.deleteClient);
+exports.default = clientsRouter;
