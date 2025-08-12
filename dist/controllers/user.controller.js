@@ -5,9 +5,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getCollaborators = exports.getAllUsers = exports.registerCollaborator = exports.registerAdmin = void 0;
 const client_1 = require("@prisma/client");
-const users_schema_1 = __importDefault(require("src/schemas/users.schema"));
-const hash_1 = require("src/utils/hash");
 const zod_1 = require("zod");
+const users_schema_1 = __importDefault(require("../schemas/users.schema"));
+const hash_1 = require("../utils/hash");
 const prisma = new client_1.PrismaClient();
 const registerAdmin = async (req, res) => {
     try {

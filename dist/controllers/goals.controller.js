@@ -27,7 +27,21 @@ const createGoals = async (req, res) => {
             res.status(404).json({ error: "Usuário não encontrado" });
             return;
         }
-        const { name, creationData, duration, meanGoal, initialGoal, dailyGoal, superGoal, megaGoal, sparthaGoal, } = req.body;
+        const { name, creationData, duration, meanGoal, initialGoal, dailyGoal, superGoal, megaGoal, sparthaGoal, salesId, } = req.body;
+        const sale = await prisma.sales.findUnique({
+            where: { id: salesId },
+            include: { Goal: true },
+        });
+        if (!sale) {
+            res.status(404).json({ error: "Venda não encontrada" });
+            return;
+        }
+        if (sale.userId !== userId) {
+            res
+                .status(403)
+                .json({ error: "Você não tem permissão para usar esta venda" });
+            return;
+        }
         const newGoal = await prisma.goal.create({
             data: {
                 name,
@@ -40,9 +54,10 @@ const createGoals = async (req, res) => {
                 megaGoal,
                 sparthaGoal,
                 user: {
-                    connect: {
-                        id: userId,
-                    },
+                    connect: { id: userId },
+                },
+                sales: {
+                    connect: { id: salesId },
                 },
             },
         });
@@ -63,13 +78,12 @@ const updateMeanGoal = async (req, res) => {
         }
         const decoded = jsonwebtoken_1.default.verify(token, JWT_SECRET);
         const userId = decoded.userId;
-        const { goalId } = req.params; // Pegando o ID da meta pela URL
-        const { meanGoal } = req.body; // Pegando apenas o campo a ser atualizado
+        const { goalId } = req.params;
+        const { meanGoal } = req.body;
         if (meanGoal === undefined) {
             res.status(400).json({ error: "meanGoal é obrigatório" });
             return;
         }
-        // Verifica se a meta existe e pertence ao usuário autenticado
         const goal = await prisma.goal.findUnique({
             where: { id: Number(goalId), userId },
         });
@@ -77,10 +91,16 @@ const updateMeanGoal = async (req, res) => {
             res.status(404).json({ error: "Meta não encontrada" });
             return;
         }
-        // Atualiza apenas o campo meanGoal
         const updatedGoal = await prisma.goal.update({
             where: { id: Number(goalId) },
             data: { meanGoal },
+            include: {
+                sales: {
+                    include: {
+                        client: true,
+                    },
+                },
+            },
         });
         res.status(200).json(updatedGoal);
     }
@@ -137,17 +157,15 @@ const getGoals = async (req, res) => {
     try {
         // biome-ignore lint/suspicious/noExplicitAny: <explanation>
         const userIdFromToken = req.user?.id;
-        if (!userIdFromToken) {
-            res.status(401).json({ error: "Token inválido ou não fornecido" });
-            return;
-        }
-        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-        if (userIdFromToken !== req.user?.userId) {
-            res.status(403).json({ error: "Acesso negado. Usuário não autorizado." });
-            return;
-        }
         const userGoals = await prisma.goal.findMany({
             where: { userId: userIdFromToken },
+            include: {
+                sales: {
+                    include: {
+                        client: true,
+                    },
+                },
+            },
         });
         res.status(200).json(userGoals);
     }

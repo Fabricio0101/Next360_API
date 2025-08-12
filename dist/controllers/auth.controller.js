@@ -7,8 +7,8 @@ exports.login = void 0;
 const client_1 = require("@prisma/client");
 const dotenv_1 = __importDefault(require("dotenv"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
-const login_schema_1 = __importDefault(require("src/schemas/login.schema"));
 const zod_1 = require("zod");
+const login_schema_1 = __importDefault(require("../schemas/login.schema"));
 const hash_1 = require("../utils/hash");
 const prisma = new client_1.PrismaClient();
 dotenv_1.default.config();
@@ -43,7 +43,7 @@ const login = async (req, res) => {
             res.status(401).json({ error: "Invalid credentials." });
             return;
         }
-        const token = jsonwebtoken_1.default.sign({ id: user.id, role: user.role }, JWT_SECRET, {
+        const token = jsonwebtoken_1.default.sign({ userId: user.id, role: user.role }, JWT_SECRET, {
             expiresIn: "1h",
         });
         res.status(200).json({
