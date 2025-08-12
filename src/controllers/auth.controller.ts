@@ -2,8 +2,8 @@ import { PrismaClient } from "@prisma/client";
 import dotenv from "dotenv";
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import loginSchema from "src/schemas/login.schema";
 import { z } from "zod";
+import loginSchema from "../schemas/login.schema";
 import { comparePassword } from "../utils/hash";
 
 const prisma = new PrismaClient();
@@ -45,7 +45,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 			return;
 		}
 
-		const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, {
+		const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, {
 			expiresIn: "1h",
 		});
 

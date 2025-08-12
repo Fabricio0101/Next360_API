@@ -1,9 +1,9 @@
 import { PrismaClient } from "@prisma/client";
 import type { Response } from "express";
-import registerUserSchema from "src/schemas/users.schema";
 import type { AuthenticatedRequest } from "src/types/express";
-import { hashPassword } from "src/utils/hash";
 import { z } from "zod";
+import registerUserSchema from "../schemas/users.schema";
+import { hashPassword } from "../utils/hash";
 
 const prisma = new PrismaClient();
 

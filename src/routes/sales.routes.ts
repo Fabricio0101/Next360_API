@@ -9,7 +9,7 @@ import {
 
 const salesRouter = Router();
 
-salesRouter.post("/create-sales", createSale);
+salesRouter.post("/create-sale", createSale);
 salesRouter.get("/sales", getAllSales);
 salesRouter.get("/sales/:id", getSaleById);
 salesRouter.put("/update-sales/:id", updateSale);

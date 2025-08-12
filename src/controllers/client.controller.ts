@@ -9,6 +9,13 @@ export const createClient = async (
 ): Promise<void> => {
 	const { name, email, phone, address, userId } = req.body;
 
+	if (!userId || typeof userId !== "number") {
+		res
+			.status(400)
+			.json({ error: "userId é obrigatório e deve ser um número" });
+		return;
+	}
+
 	try {
 		const client = await prisma.client.create({
 			data: { name, email, phone, address, userId },
