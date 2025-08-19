@@ -2,10 +2,10 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const goals_controller_1 = require("../controllers/goals.controller");
-const authMiddleware_1 = require("../middleware/authMiddleware");
+// import { authenticateToken } from "../middleware/authMiddleware";
 const goalsRouter = (0, express_1.Router)();
-goalsRouter.post("/create-goals", authMiddleware_1.authenticateToken, goals_controller_1.createGoals);
-goalsRouter.get("/goals/:userId", authMiddleware_1.authenticateToken, goals_controller_1.getGoals);
-goalsRouter.put("/update-goals/:goalId", authMiddleware_1.authenticateToken, goals_controller_1.updateMeanGoal);
-goalsRouter.delete("/delete-goals/:goalId", authMiddleware_1.authenticateToken, goals_controller_1.deleteGoal);
+goalsRouter.post("/create-goals", goals_controller_1.createGoals);
+goalsRouter.get("/goals/:userId", goals_controller_1.getGoals);
+goalsRouter.put("/update-goals/:goalId", goals_controller_1.updateMeanGoal);
+goalsRouter.delete("/delete-goals/:goalId", goals_controller_1.deleteGoal);
 exports.default = goalsRouter;
