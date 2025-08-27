@@ -11,7 +11,7 @@ const prisma = new client_1.PrismaClient();
 async function authenticateToken(req, res, next) {
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) {
-        res.status(401).json({ error: "Token é necessário." });
+        res.status(401).json({ error: "Token é necessário" });
         return;
     }
     try {
@@ -19,7 +19,7 @@ async function authenticateToken(req, res, next) {
             where: { token },
         });
         if (revokedToken) {
-            res.status(403).json({ error: "Token foi revogado." });
+            res.status(403).json({ error: "Token foi revogado" });
             return;
         }
         const decoded = jsonwebtoken_1.default.verify(token, JWT_SECRET);
@@ -28,13 +28,37 @@ async function authenticateToken(req, res, next) {
             await prisma.revokedToken.create({
                 data: { token },
             });
-            res.status(403).json({ error: "Token expirado. Você foi desconectado." });
+            res.status(403).json({ error: "Token expirado. Você foi desconectado" });
             return;
         }
-        req.user = { id: decoded.id, role: decoded.role };
+        // Para SUPER_ADMIN, não precisamos verificar sistema
+        if (decoded.role === "SUPER_ADMIN") {
+            req.user = {
+                id: decoded.id,
+                role: decoded.role
+            };
+            next();
+            return;
+        }
+        // Para outros usuários, verificar se o sistema existe e está ativo
+        const system = await prisma.system.findUnique({
+            where: { id: decoded.systemId },
+        });
+        if (!system) {
+            res.status(403).json({ error: "Sistema não encontrado" });
+            return;
+        }
+        if (system.status !== "ACTIVE") {
+            res.status(403).json({ error: "Sistema inativo ou suspenso" });
+            return;
+        }
+        req.user = {
+            id: decoded.id,
+            role: decoded.role
+        };
         next();
     }
     catch (error) {
-        res.status(403).json({ error: "Token inválido ou expirado." });
+        res.status(403).json({ error: "Token inválido ou expirado" });
     }
 }

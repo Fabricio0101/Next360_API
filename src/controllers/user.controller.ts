@@ -1,40 +1,37 @@
-import { PrismaClient } from "@prisma/client";
 import type { Response } from "express";
-import type { AuthenticatedRequest } from "src/types/express";
-import { z } from "zod";
-import registerUserSchema from "../schemas/users.schema";
-import { hashPassword } from "../utils/hash";
-
-const prisma = new PrismaClient();
+import type { AuthenticatedRequest } from "../types/express";
+import { UserService } from "../services/user.service";
+import { handleError } from "../utils/errorHandler";
 
 export const registerAdmin = async (
 	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
 	try {
-		const data = registerUserSchema.parse(req.body);
-		const hashedPassword = await hashPassword(data.password);
+		// Apenas SUPER_ADMIN pode criar admins
+		if (req.user!.role !== "SUPER_ADMIN") {
+			res.status(403).json({ error: "Apenas super administradores podem criar admins" });
+			return;
+		}
 
-		const user = await prisma.user.create({
-			data: {
-				email: data.email,
-				password: hashedPassword,
-				name: data.name,
-				role: "ADMIN",
-			},
+		const { systemId, ...userData } = req.body;
+
+		if (!systemId) {
+			res.status(400).json({ error: "systemId é obrigatório" });
+			return;
+		}
+
+		const newUser = await UserService.createUser(systemId, {
+			...userData,
+			role: "ADMIN",
 		});
 
 		res.status(201).json({
-			message: "User registered successfully.",
-			user: { id: user.id, email: user.email, name: user.name },
+			message: "Admin registrado com sucesso",
+			user: newUser,
 		});
 	} catch (error) {
-		console.error("Erro no registro:", error);
-		if (error instanceof z.ZodError) {
-			res.status(400).json({ error: error.errors });
-		} else {
-			res.status(500).json({ error: "Erro interno" });
-		}
+		handleError(error, res);
 	}
 };
 
@@ -43,51 +40,39 @@ export const registerCollaborator = async (
 	res: Response,
 ): Promise<void> => {
 	try {
-		const data = registerUserSchema.parse(req.body);
-		const hashedPassword = await hashPassword(data.password);
-
-		if (!req.user || req.user.role !== "ADMIN") {
-			res.status(403).json({
-				error: "Apenas administradores podem cadastrar colaboradores.",
-			});
+		// Apenas ADMIN pode criar colaboradores
+		if (req.user!.role !== "ADMIN") {
+			res.status(403).json({ error: "Apenas administradores podem cadastrar colaboradores" });
 			return;
 		}
 
-		const adminId = req.user.id;
+		const systemId = req.systemContext!.systemId;
+		const adminId = req.user!.id;
 
-		const user = await prisma.user.create({
-			data: {
-				email: data.email,
-				password: hashedPassword,
-				name: data.name,
-				role: "COLLABORATOR",
-				admin: { connect: { id: adminId } },
-			},
-		});
+		const newUser = await UserService.createUser(systemId, {
+			...req.body,
+			role: "COLLABORATOR",
+		}, adminId);
 
 		res.status(201).json({
-			message: "User registered successfully.",
-			user: { id: user.id, email: user.email, name: user.name },
+			message: "Colaborador registrado com sucesso",
+			user: newUser,
 		});
 	} catch (error) {
-		console.error("Erro no registro:", error);
-		if (error instanceof z.ZodError) {
-			res.status(400).json({ error: error.errors });
-		} else {
-			res.status(500).json({ error: "Erro interno" });
-		}
+		handleError(error, res);
 	}
 };
 
-export const getAllUsers = async (res: Response) => {
+export const getAllUsers = async (
+	req: AuthenticatedRequest,
+	res: Response,
+): Promise<void> => {
 	try {
-		const users = await prisma.user.findMany({
-			select: { id: true, name: true, email: true },
-		});
-
-		res.json(users);
+		const systemId = req.systemContext!.systemId;
+		const users = await UserService.getSystemUsers(systemId);
+		res.status(200).json(users);
 	} catch (error) {
-		res.status(500).json({ error: "Erro ao buscar usuários" });
+		handleError(error, res);
 	}
 };
 
@@ -96,21 +81,82 @@ export const getCollaborators = async (
 	res: Response,
 ): Promise<void> => {
 	try {
-		if (!req.user || req.user.role !== "ADMIN") {
-			res.status(403).json({
-				error: "Apenas administradores podem acessar colaboradores.",
-			});
+		// Apenas ADMIN pode ver colaboradores
+		if (req.user!.role !== "ADMIN") {
+			res.status(403).json({ error: "Apenas administradores podem acessar colaboradores" });
 			return;
 		}
 
-		const collaborators = await prisma.user.findMany({
-			where: { role: "COLLABORATOR", adminId: req.user.id },
-			select: { id: true, name: true, email: true },
-		});
+		const systemId = req.systemContext!.systemId;
+		const adminId = req.user!.id;
 
-		res.json(collaborators);
+		const collaborators = await UserService.getCollaborators(systemId, adminId);
+		res.status(200).json(collaborators);
 	} catch (error) {
-		console.error("Erro ao buscar colaboradores:", error);
-		res.status(500).json({ error: "Erro interno" });
+		handleError(error, res);
+	}
+};
+
+export const getUserById = async (
+	req: AuthenticatedRequest,
+	res: Response,
+): Promise<void> => {
+	try {
+		const systemId = req.systemContext!.systemId;
+		const userId = Number(req.params.userId);
+
+		const user = await UserService.getUserById(systemId, userId);
+		res.status(200).json(user);
+	} catch (error) {
+		handleError(error, res);
+	}
+};
+
+export const updateUser = async (
+	req: AuthenticatedRequest,
+	res: Response,
+): Promise<void> => {
+	try {
+		const systemId = req.systemContext!.systemId;
+		const userId = Number(req.params.userId);
+		const updateData = req.body;
+
+		// Verificar se o usuário pode atualizar (próprio perfil ou admin)
+		if (req.user!.id !== userId && req.user!.role !== "ADMIN") {
+			res.status(403).json({ error: "Sem permissão para atualizar este usuário" });
+			return;
+		}
+
+		const updatedUser = await UserService.updateUser(systemId, userId, updateData);
+		res.status(200).json(updatedUser);
+	} catch (error) {
+		handleError(error, res);
+	}
+};
+
+export const deleteUser = async (
+	req: AuthenticatedRequest,
+	res: Response,
+): Promise<void> => {
+	try {
+		// Apenas ADMIN pode deletar usuários
+		if (req.user!.role !== "ADMIN") {
+			res.status(403).json({ error: "Apenas administradores podem deletar usuários" });
+			return;
+		}
+
+		const systemId = req.systemContext!.systemId;
+		const userId = Number(req.params.userId);
+
+		// Não permitir que admin delete a si mesmo
+		if (req.user!.id === userId) {
+			res.status(400).json({ error: "Não é possível deletar seu próprio usuário" });
+			return;
+		}
+
+		await UserService.deleteUser(systemId, userId);
+		res.status(200).json({ message: "Usuário deletado com sucesso" });
+	} catch (error) {
+		handleError(error, res);
 	}
 };

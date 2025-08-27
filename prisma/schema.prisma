@@ -7,8 +7,36 @@ generator client {
 }
 
 enum Role {
+  SUPER_ADMIN
   ADMIN
   COLLABORATOR
+}
+
+enum SystemStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+// Modelo para representar uma empresa/sistema
+model System {
+  id          Int          @id @default(autoincrement())
+  name        String       // Nome da empresa/sistema
+  slug        String       @unique // Identificador único do sistema
+  description String?
+  status      SystemStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Relacionamentos
+  users       User[]
+  clients     Client[]
+  sales       Sales[]
+  goals       Goal[]
+  messages    Message[]
+
+  @@index([slug])
+  @@index([status])
 }
 
 model User {
@@ -17,38 +45,53 @@ model User {
   email     String   @unique
   password  String
   createdAt DateTime @default(now())
-  goals     Goal[]
-  role      Role @default(COLLABORATOR)
+  updatedAt DateTime @updatedAt
+  role      Role     @default(COLLABORATOR)
 
+  // Dados pessoais
   address     String?
   phone       String?
   imagemPerfil String?
   imagemCapa   String?
 
+  // Relacionamento com o sistema
+  systemId    Int
+  system      System   @relation(fields: [systemId], references: [id], onDelete: Cascade)
+
+  // Relacionamento Admin-Colaborador (dentro do mesmo sistema)
+  adminId     Int?
+  admin       User?    @relation("AdminToCollaborators", fields: [adminId], references: [id])
+  collaborators User[] @relation("AdminToCollaborators")
+
+  // Relacionamentos com outros modelos
+  goals       Goal[]
+  sales       Sales[]
+  clients     Client[]
   messagesSent     Message[] @relation("MessagesSent")
   messagesReceived Message[] @relation("MessagesReceived")
 
-  adminId     Int?       
-  admin       User?        @relation("AdminToCollaborators", fields: [adminId], references: [id])
-  collaborators User[]     @relation("AdminToCollaborators")
-
-
+  @@unique([email, systemId]) // Email único por sistema
+  @@index([systemId])
   @@index([role])
-  Sales Sales[]
-  Client Client[]
+  @@index([adminId])
 }
 
 model Message {
-  id          Int   @id @default(autoincrement())
+  id          Int      @id @default(autoincrement())
   content     String
   senderId    Int
   receiverId  Int
   createdAt   DateTime @default(now())
 
+  // Relacionamento com o sistema
+  systemId    Int
+  system      System   @relation(fields: [systemId], references: [id], onDelete: Cascade)
+
   sender   User @relation("MessagesSent", fields: [senderId], references: [id])
   receiver User @relation("MessagesReceived", fields: [receiverId], references: [id])
 
   @@index([senderId, receiverId])
+  @@index([systemId])
 }
 
 model Goal {
@@ -56,18 +99,25 @@ model Goal {
   name          String
   creationData  DateTime
   duration      Int
-  meanGoal      Int    @default(0)
+  meanGoal      Int      @default(0)
   initialGoal   Float
   dailyGoal     Float
   superGoal     Float
   megaGoal      Float
   sparthaGoal   Float
 
-  salesId       Int     @unique
-  sales         Sales   @relation(fields: [salesId], references: [id])
+  // Relacionamento com o sistema
+  systemId      Int
+  system        System   @relation(fields: [systemId], references: [id], onDelete: Cascade)
+
+  salesId       Int      @unique
+  sales         Sales    @relation(fields: [salesId], references: [id])
 
   userId        Int
   user          User     @relation(fields: [userId], references: [id])
+
+  @@index([systemId])
+  @@index([userId])
 }
 
 model Sales {
@@ -77,6 +127,10 @@ model Sales {
   qualification String
   createdAt     DateTime  @default(now())
   
+  // Relacionamento com o sistema
+  systemId      Int
+  system        System    @relation(fields: [systemId], references: [id], onDelete: Cascade)
+  
   userId        Int
   user          User      @relation(fields: [userId], references: [id])
   
@@ -84,20 +138,32 @@ model Sales {
   client        Client    @relation(fields: [clientId], references: [id])
 
   Goal Goal[]
+
+  @@index([systemId])
+  @@index([userId])
+  @@index([clientId])
 }
 
 model Client {
   id        Int      @id @default(autoincrement())
   name      String
-  email     String   @unique
+  email     String
   phone     String?
   address   String?
   createdAt DateTime @default(now())
+  
+  // Relacionamento com o sistema
+  systemId  Int
+  system    System   @relation(fields: [systemId], references: [id], onDelete: Cascade)
   
   userId    Int
   user      User     @relation(fields: [userId], references: [id])
   
   sales     Sales[]
+
+  @@unique([email, systemId]) // Email único por sistema
+  @@index([systemId])
+  @@index([userId])
 }
 
 model RevokedToken {

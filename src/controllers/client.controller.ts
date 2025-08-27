@@ -1,104 +1,100 @@
-import { PrismaClient } from "@prisma/client";
-import type { Request, Response } from "express";
-
-const prisma = new PrismaClient();
+import type { Response } from "express";
+import type { AuthenticatedRequest } from "../types/express";
+import { ClientService } from "../services/client.service";
+import { handleError } from "../utils/errorHandler";
 
 export const createClient = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
-	const { name, email, phone, address, userId } = req.body;
-
-	if (!userId || typeof userId !== "number") {
-		res
-			.status(400)
-			.json({ error: "userId é obrigatório e deve ser um número" });
-		return;
-	}
-
 	try {
-		const client = await prisma.client.create({
-			data: { name, email, phone, address, userId },
-		});
+		const systemId = req.systemContext!.systemId;
+		const userId = req.user!.id;
 
+		const clientData = {
+			...req.body,
+			userId, // Usar o ID do usuário autenticado
+		};
+
+		const client = await ClientService.createClient(systemId, clientData);
 		res.status(201).json(client);
-		return;
 	} catch (error) {
-		res.status(400).json({ error: "Erro ao criar cliente", details: error });
-		return;
+		handleError(error, res);
 	}
 };
 
 export const getAllClients = async (
-	_req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
 	try {
-		const clients = await prisma.client.findMany();
+		const systemId = req.systemContext!.systemId;
+		const clients = await ClientService.getSystemClients(systemId);
 		res.status(200).json(clients);
-		return;
 	} catch (error) {
-		res.status(500).json({ error: "Erro ao buscar clientes" });
-		return;
+		handleError(error, res);
+	}
+};
+
+export const getUserClients = async (
+	req: AuthenticatedRequest,
+	res: Response,
+): Promise<void> => {
+	try {
+		const systemId = req.systemContext!.systemId;
+		const userId = req.user!.id;
+
+		const clients = await ClientService.getUserClients(systemId, userId);
+		res.status(200).json(clients);
+	} catch (error) {
+		handleError(error, res);
 	}
 };
 
 export const getClientById = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
-	const { id } = req.params;
-
 	try {
-		const client = await prisma.client.findUnique({
-			where: { id: Number(id) },
-		});
+		const systemId = req.systemContext!.systemId;
+		const clientId = Number(req.params.id);
 
-		if (!client) res.status(404).json({ error: "Cliente não encontrado" });
-
+		const client = await ClientService.getClientById(systemId, clientId);
 		res.status(200).json(client);
-		return;
 	} catch (error) {
-		res.status(500).json({ error: "Erro ao buscar cliente" });
-		return;
+		handleError(error, res);
 	}
 };
 
 export const updateClient = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
-	const { id } = req.params;
-	const { name, email, phone, address } = req.body;
-
 	try {
-		const client = await prisma.client.update({
-			where: { id: Number(id) },
-			data: { name, email, phone, address },
-		});
+		const systemId = req.systemContext!.systemId;
+		const clientId = Number(req.params.id);
+		const userId = req.user!.id;
+		const updateData = req.body;
 
+		const client = await ClientService.updateClient(systemId, clientId, userId, updateData);
 		res.status(200).json(client);
-		return;
 	} catch (error) {
-		res
-			.status(400)
-			.json({ error: "Erro ao atualizar cliente", details: error });
-		return;
+		handleError(error, res);
 	}
 };
 
 export const deleteClient = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
-	const { id } = req.params;
-
 	try {
-		await prisma.client.delete({ where: { id: Number(id) } });
-		res.status(204).send();
-		return;
+		const systemId = req.systemContext!.systemId;
+		const clientId = Number(req.params.id);
+		const userId = req.user!.id;
+
+		await ClientService.deleteClient(systemId, clientId, userId);
+		res.status(200).json({ message: "Cliente deletado com sucesso" });
 	} catch (error) {
-		res.status(400).json({ error: "Erro ao deletar cliente", details: error });
-		return;
+		handleError(error, res);
 	}
 };

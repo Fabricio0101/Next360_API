@@ -1,105 +1,100 @@
-import { PrismaClient } from "@prisma/client";
-import type { Request, Response } from "express";
-
-const prisma = new PrismaClient();
+import type { Response } from "express";
+import type { AuthenticatedRequest } from "../types/express";
+import { SalesService } from "../services/sales.service";
+import { handleError } from "../utils/errorHandler";
 
 export const createSale = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
-	const { coupleName, value, qualification, userId, clientId } = req.body;
-
 	try {
-		const sale = await prisma.sales.create({
-			data: { coupleName, value, qualification, userId, clientId },
-		});
+		const systemId = req.systemContext!.systemId;
+		const userId = req.user!.id;
 
+		const saleData = {
+			...req.body,
+			userId, // Usar o ID do usuário autenticado
+		};
+
+		const sale = await SalesService.createSale(systemId, saleData);
 		res.status(201).json(sale);
-		return;
 	} catch (error) {
-		res.status(400).json({ error: "Erro ao criar venda", details: error });
-		return;
+		handleError(error, res);
 	}
 };
 
 export const getAllSales = async (
-	_req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
 	try {
-		const sales = await prisma.sales.findMany({
-			include: {
-				client: true,
-				user: true,
-			},
-		});
-
+		const systemId = req.systemContext!.systemId;
+		const sales = await SalesService.getSystemSales(systemId);
 		res.status(200).json(sales);
-		return;
 	} catch (error) {
-		res.status(500).json({ error: "Erro ao buscar vendas" });
-		return;
+		handleError(error, res);
+	}
+};
+
+export const getUserSales = async (
+	req: AuthenticatedRequest,
+	res: Response,
+): Promise<void> => {
+	try {
+		const systemId = req.systemContext!.systemId;
+		const userId = req.user!.id;
+
+		const sales = await SalesService.getUserSales(systemId, userId);
+		res.status(200).json(sales);
+	} catch (error) {
+		handleError(error, res);
 	}
 };
 
 export const getSaleById = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
-	const { id } = req.params;
-
 	try {
-		const sale = await prisma.sales.findUnique({
-			where: { id: Number(id) },
-			include: {
-				client: true,
-				user: true,
-			},
-		});
+		const systemId = req.systemContext!.systemId;
+		const saleId = Number(req.params.id);
 
-		if (!sale) res.status(404).json({ error: "Venda não encontrada" });
-
+		const sale = await SalesService.getSaleById(systemId, saleId);
 		res.status(200).json(sale);
-		return;
 	} catch (error) {
-		res.status(500).json({ error: "Erro ao buscar venda" });
-		return;
+		handleError(error, res);
 	}
 };
 
 export const updateSale = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
-	const { id } = req.params;
-	const { coupleName, value, qualification, clientId } = req.body;
-
 	try {
-		const sale = await prisma.sales.update({
-			where: { id: Number(id) },
-			data: { coupleName, value, qualification, clientId },
-		});
+		const systemId = req.systemContext!.systemId;
+		const saleId = Number(req.params.id);
+		const userId = req.user!.id;
+		const updateData = req.body;
 
+		const sale = await SalesService.updateSale(systemId, saleId, userId, updateData);
 		res.status(200).json(sale);
-		return;
 	} catch (error) {
-		res.status(400).json({ error: "Erro ao atualizar venda", details: error });
-		return;
+		handleError(error, res);
 	}
 };
 
 export const deleteSale = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
-	const { id } = req.params;
-
 	try {
-		await prisma.sales.delete({ where: { id: Number(id) } });
-		res.status(204).send();
-		return;
+		const systemId = req.systemContext!.systemId;
+		const saleId = Number(req.params.id);
+		const userId = req.user!.id;
+
+		await SalesService.deleteSale(systemId, saleId, userId);
+		res.status(200).json({ message: "Venda deletada com sucesso" });
 	} catch (error) {
-		res.status(400).json({ error: "Erro ao deletar venda", details: error });
-		return;
+		handleError(error, res);
 	}
 };

@@ -1,211 +1,81 @@
-import { PrismaClient } from "@prisma/client";
-import type { Request, Response } from "express";
-import jwt from "jsonwebtoken";
+import type { Response } from "express";
+import type { AuthenticatedRequest } from "../types/express";
+import { GoalsService } from "../services/goals.service";
+import { handleError } from "../utils/errorHandler";
 
-const prisma = new PrismaClient();
-
-const JWT_SECRET = process.env.JWT_SECRET;
-
-if (!JWT_SECRET) {
-	throw new Error("JWT_SECRET is not defined in the environment variables.");
-}
-
-export const createGoals = async (
-	req: Request,
+export const createGoal = async (
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
 	try {
-		const token = req.headers.authorization?.split(" ")[1];
-		if (!token) {
-			res.status(401).json({ error: "Token não fornecido" });
-			return;
-		}
+		const userId = req.user!.id;
+		const goalData = {
+			...req.body,
+			creationData: new Date(req.body.creationData),
+		};
 
-		const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
-		const userId = decoded.userId;
-
-		const user = await prisma.user.findUnique({
-			where: { id: userId },
-		});
-
-		if (!user) {
-			res.status(404).json({ error: "Usuário não encontrado" });
-			return;
-		}
-
-		const {
-			name,
-			creationData,
-			duration,
-			meanGoal,
-			initialGoal,
-			dailyGoal,
-			superGoal,
-			megaGoal,
-			sparthaGoal,
-			salesId,
-		} = req.body;
-
-		const sale = await prisma.sales.findUnique({
-			where: { id: salesId },
-			include: { Goal: true },
-		});
-
-		if (!sale) {
-			res.status(404).json({ error: "Venda não encontrada" });
-			return;
-		}
-
-		if (sale.userId !== userId) {
-			res
-				.status(403)
-				.json({ error: "Você não tem permissão para usar esta venda" });
-			return;
-		}
-
-		const newGoal = await prisma.goal.create({
-			data: {
-				name,
-				creationData,
-				duration,
-				meanGoal,
-				initialGoal,
-				dailyGoal,
-				superGoal,
-				megaGoal,
-				sparthaGoal,
-				user: {
-					connect: { id: userId },
-				},
-				sales: {
-					connect: { id: salesId },
-				},
-			},
-		});
-
+		const newGoal = await GoalsService.createGoal(userId, goalData);
 		res.status(201).json(newGoal);
 	} catch (error) {
-		console.error(error);
-		res.status(500).json({ error: "Erro ao criar a meta." });
+		handleError(error, res);
 	}
 };
 
 export const updateMeanGoal = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
 	try {
-		const token = req.headers.authorization?.split(" ")[1];
-		if (!token) {
-			res.status(401).json({ error: "Token não fornecido" });
-			return;
-		}
-
-		const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
-		const userId = decoded.userId;
-
-		const { goalId } = req.params;
+		const userId = req.user!.id;
+		const goalId = Number(req.params.goalId);
 		const { meanGoal } = req.body;
 
-		if (meanGoal === undefined) {
-			res.status(400).json({ error: "meanGoal é obrigatório" });
-			return;
-		}
-
-		const goal = await prisma.goal.findUnique({
-			where: { id: Number(goalId), userId },
-		});
-
-		if (!goal) {
-			res.status(404).json({ error: "Meta não encontrada" });
-			return;
-		}
-
-		const updatedGoal = await prisma.goal.update({
-			where: { id: Number(goalId) },
-			data: { meanGoal },
-			include: {
-				sales: {
-					include: {
-						client: true,
-					},
-				},
-			},
-		});
-
+		const updatedGoal = await GoalsService.updateMeanGoal(userId, goalId, meanGoal);
 		res.status(200).json(updatedGoal);
 	} catch (error) {
-		console.error(error);
-		res.status(500).json({ error: "Erro ao atualizar a meta." });
+		handleError(error, res);
 	}
-};
-
-const findGoalById = async (goalId: number) => {
-	const goal = await prisma.goal.findUnique({ where: { id: goalId } });
-	if (!goal) throw new Error("Meta não encontrada");
-	return goal;
 };
 
 export const deleteGoal = async (
-	req: Request,
+	req: AuthenticatedRequest,
 	res: Response,
 ): Promise<void> => {
 	try {
-		const token = req.headers.authorization?.split(" ")[1];
-		if (!token) {
-			res.status(401).json({ error: "Token não fornecido" });
-			return;
-		}
+		const userId = req.user!.id;
+		const goalId = Number(req.params.goalId);
 
-		const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
-		if (!decoded) {
-			res.status(401).json({ error: "Token inválido ou expirado" });
-			return;
-		}
-
-		const { goalId } = req.params;
-		const goal = await findGoalById(Number(goalId));
-
-		if (goal.userId !== decoded.userId) {
-			res.status(403).json({ error: "Acesso negado" });
-			return;
-		}
-
-		await prisma.goal.delete({ where: { id: Number(goalId) } });
-		res.status(200).json({ message: "Meta deletada com sucesso." });
+		await GoalsService.deleteGoal(userId, goalId);
+		res.status(200).json({ message: "Meta deletada com sucesso" });
 	} catch (error) {
-		console.error(error);
-		if (error instanceof Error) {
-			if (error.message === "Token inválido ou expirado") {
-				res.status(401).json({ error: error.message });
-			} else {
-				res.status(404).json({ error: error.message });
-			}
-		} else {
-			res.status(500).json({ error: "Erro ao deletar a meta." });
-		}
+		handleError(error, res);
 	}
 };
 
-export const getGoals = async (req: Request, res: Response): Promise<void> => {
+export const getGoals = async (
+	req: AuthenticatedRequest,
+	res: Response,
+): Promise<void> => {
 	try {
-		// biome-ignore lint/suspicious/noExplicitAny: <explanation>
-		const userIdFromToken = (req as any).user?.id;
-
-		const userGoals = await prisma.goal.findMany({
-			where: { userId: userIdFromToken },
-			include: {
-				sales: {
-					include: {
-						client: true,
-					},
-				},
-			},
-		});
-
+		const userId = req.user!.id;
+		const userGoals = await GoalsService.getUserGoals(userId);
 		res.status(200).json(userGoals);
 	} catch (error) {
-		console.error(error);
-		res.status(500).json({ error: "Erro ao buscar metas." });
+		handleError(error, res);
+	}
+};
+
+export const getGoalById = async (
+	req: AuthenticatedRequest,
+	res: Response,
+): Promise<void> => {
+	try {
+		const userId = req.user!.id;
+		const goalId = Number(req.params.goalId);
+
+		const goal = await GoalsService.getGoalById(userId, goalId);
+		res.status(200).json(goal);
+	} catch (error) {
+		handleError(error, res);
 	}
 };

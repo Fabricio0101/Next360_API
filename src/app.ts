@@ -7,6 +7,7 @@ import clientsRouter from "./routes/clients.routes";
 import goalsRouter from "./routes/goals.routes";
 import salesRouter from "./routes/sales.routes";
 import userRouter from "./routes/user.routes";
+import systemRouter from "./routes/system.routes";
 
 const app = express();
 new PrismaClient();
@@ -44,6 +45,7 @@ app.use("/api", clientsRouter);
 app.use("/api", goalsRouter);
 app.use("/api", salesRouter);
 app.use("/api/users", userRouter);
+app.use("/api/system", systemRouter);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {

@@ -1,88 +1,83 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteSale = exports.updateSale = exports.getSaleById = exports.getAllSales = exports.createSale = void 0;
-const client_1 = require("@prisma/client");
-const prisma = new client_1.PrismaClient();
+exports.deleteSale = exports.updateSale = exports.getSaleById = exports.getUserSales = exports.getAllSales = exports.createSale = void 0;
+const sales_service_1 = require("../services/sales.service");
+const errorHandler_1 = require("../utils/errorHandler");
 const createSale = async (req, res) => {
-    const { coupleName, value, qualification, userId, clientId } = req.body;
     try {
-        const sale = await prisma.sales.create({
-            data: { coupleName, value, qualification, userId, clientId },
-        });
+        const systemId = req.systemContext.systemId;
+        const userId = req.user.id;
+        const saleData = {
+            ...req.body,
+            userId, // Usar o ID do usuário autenticado
+        };
+        const sale = await sales_service_1.SalesService.createSale(systemId, saleData);
         res.status(201).json(sale);
-        return;
     }
     catch (error) {
-        res.status(400).json({ error: "Erro ao criar venda", details: error });
-        return;
+        (0, errorHandler_1.handleError)(error, res);
     }
 };
 exports.createSale = createSale;
-const getAllSales = async (_req, res) => {
+const getAllSales = async (req, res) => {
     try {
-        const sales = await prisma.sales.findMany({
-            include: {
-                client: true,
-                user: true,
-            },
-        });
+        const systemId = req.systemContext.systemId;
+        const sales = await sales_service_1.SalesService.getSystemSales(systemId);
         res.status(200).json(sales);
-        return;
     }
     catch (error) {
-        res.status(500).json({ error: "Erro ao buscar vendas" });
-        return;
+        (0, errorHandler_1.handleError)(error, res);
     }
 };
 exports.getAllSales = getAllSales;
-const getSaleById = async (req, res) => {
-    const { id } = req.params;
+const getUserSales = async (req, res) => {
     try {
-        const sale = await prisma.sales.findUnique({
-            where: { id: Number(id) },
-            include: {
-                client: true,
-                user: true,
-            },
-        });
-        if (!sale)
-            res.status(404).json({ error: "Venda não encontrada" });
-        res.status(200).json(sale);
-        return;
+        const systemId = req.systemContext.systemId;
+        const userId = req.user.id;
+        const sales = await sales_service_1.SalesService.getUserSales(systemId, userId);
+        res.status(200).json(sales);
     }
     catch (error) {
-        res.status(500).json({ error: "Erro ao buscar venda" });
-        return;
+        (0, errorHandler_1.handleError)(error, res);
+    }
+};
+exports.getUserSales = getUserSales;
+const getSaleById = async (req, res) => {
+    try {
+        const systemId = req.systemContext.systemId;
+        const saleId = Number(req.params.id);
+        const sale = await sales_service_1.SalesService.getSaleById(systemId, saleId);
+        res.status(200).json(sale);
+    }
+    catch (error) {
+        (0, errorHandler_1.handleError)(error, res);
     }
 };
 exports.getSaleById = getSaleById;
 const updateSale = async (req, res) => {
-    const { id } = req.params;
-    const { coupleName, value, qualification, clientId } = req.body;
     try {
-        const sale = await prisma.sales.update({
-            where: { id: Number(id) },
-            data: { coupleName, value, qualification, clientId },
-        });
+        const systemId = req.systemContext.systemId;
+        const saleId = Number(req.params.id);
+        const userId = req.user.id;
+        const updateData = req.body;
+        const sale = await sales_service_1.SalesService.updateSale(systemId, saleId, userId, updateData);
         res.status(200).json(sale);
-        return;
     }
     catch (error) {
-        res.status(400).json({ error: "Erro ao atualizar venda", details: error });
-        return;
+        (0, errorHandler_1.handleError)(error, res);
     }
 };
 exports.updateSale = updateSale;
 const deleteSale = async (req, res) => {
-    const { id } = req.params;
     try {
-        await prisma.sales.delete({ where: { id: Number(id) } });
-        res.status(204).send();
-        return;
+        const systemId = req.systemContext.systemId;
+        const saleId = Number(req.params.id);
+        const userId = req.user.id;
+        await sales_service_1.SalesService.deleteSale(systemId, saleId, userId);
+        res.status(200).json({ message: "Venda deletada com sucesso" });
     }
     catch (error) {
-        res.status(400).json({ error: "Erro ao deletar venda", details: error });
-        return;
+        (0, errorHandler_1.handleError)(error, res);
     }
 };
 exports.deleteSale = deleteSale;

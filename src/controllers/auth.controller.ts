@@ -1,12 +1,12 @@
-import { PrismaClient } from "@prisma/client";
 import dotenv from "dotenv";
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import loginSchema from "../schemas/login.schema";
 import { comparePassword } from "../utils/hash";
+import { UserService } from "../services/user.service";
+import { handleError } from "../utils/errorHandler";
 
-const prisma = new PrismaClient();
 dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -20,40 +20,42 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 		const data = loginSchema.parse(req.body);
 		const { email, password } = data;
 
-		const user = await prisma.user.findUnique({
-			where: { email },
-			select: {
-				id: true,
-				name: true,
-				email: true,
-				phone: true,
-				address: true,
-				imagemPerfil: true,
-				imagemCapa: true,
-				password: true,
-				role: true,
-			},
-		});
+		const user = await UserService.getUserByEmail(email);
+		
 		if (!user) {
-			res.status(401).json({ error: "Invalid credentials." });
+			res.status(401).json({ error: "Credenciais inválidas" });
+			return;
+		}
+
+		// Verificar se o sistema está ativo
+		if (user.system.status !== "ACTIVE") {
+			res.status(403).json({ error: "Sistema inativo ou suspenso" });
 			return;
 		}
 
 		const isPasswordValid = await comparePassword(password, user.password);
 		if (!isPasswordValid) {
-			res.status(401).json({ error: "Invalid credentials." });
+			res.status(401).json({ error: "Credenciais inválidas" });
 			return;
 		}
 
-		const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, {
-			expiresIn: "1h",
-		});
+		// Criar token com informações do sistema
+		const token = jwt.sign(
+			{ 
+				id: user.id, 
+				role: user.role,
+				systemId: user.systemId,
+				systemSlug: user.system.slug,
+			}, 
+			JWT_SECRET, 
+			{ expiresIn: "1h" }
+		);
 
 		res.status(200).json({
-			message: "Login successful.",
+			message: "Login realizado com sucesso",
 			token,
-			userId: user.id,
 			user: {
+				id: user.id,
 				name: user.name,
 				email: user.email,
 				phone: user.phone,
@@ -61,16 +63,14 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 				imagemPerfil: user.imagemPerfil,
 				imagemCapa: user.imagemCapa,
 				role: user.role,
+				system: {
+					id: user.system.id,
+					name: user.system.name,
+					slug: user.system.slug,
+				},
 			},
 		});
 	} catch (error) {
-		console.error("Erro no login:", error);
-
-		// Tratamento de erros
-		if (error instanceof z.ZodError) {
-			res.status(400).json({ error: error.errors });
-		} else {
-			res.status(500).json({ error: "Internal server error." });
-		}
+		handleError(error, res);
 	}
 };

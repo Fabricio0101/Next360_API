@@ -1,110 +1,68 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getChatContacts = exports.getConversation = exports.sendMessage = void 0;
-const client_1 = require("@prisma/client");
-const prisma = new client_1.PrismaClient();
+exports.getSystemMessages = exports.getChatContacts = exports.getConversation = exports.sendMessage = void 0;
+const chat_service_1 = require("../services/chat.service");
+const errorHandler_1 = require("../utils/errorHandler");
 const sendMessage = async (req, res) => {
-    const { senderId, receiverId, content } = req.body;
     try {
-        if (!senderId || !receiverId || !content) {
-            res.status(400).json({ message: "Dados obrigatórios ausentes." });
-            return;
-        }
-        const [sender, receiver] = await Promise.all([
-            prisma.user.findUnique({ where: { id: Number(senderId) } }),
-            prisma.user.findUnique({ where: { id: Number(receiverId) } }),
-        ]);
-        if (!sender || !receiver) {
-            res.status(404).json({ message: "Usuário(s) não encontrado(s)." });
-            return;
-        }
-        const message = await prisma.message.create({
-            data: {
-                content,
-                senderId: Number(senderId),
-                receiverId: Number(receiverId),
-            },
-        });
+        const systemId = req.systemContext.systemId;
+        const senderId = req.user.id;
+        const messageData = {
+            ...req.body,
+            senderId, // Usar o ID do usuário autenticado como remetente
+        };
+        const message = await chat_service_1.ChatService.sendMessage(systemId, messageData);
         res.status(201).json(message);
-        return;
     }
     catch (error) {
-        console.error("Erro ao enviar mensagem:", error);
-        res.status(500).json({ message: "Erro interno do servidor." });
-        return;
+        (0, errorHandler_1.handleError)(error, res);
     }
 };
 exports.sendMessage = sendMessage;
 const getConversation = async (req, res) => {
-    const { userId1, userId2 } = req.params;
     try {
-        const messages = await prisma.message.findMany({
-            where: {
-                OR: [
-                    { senderId: Number(userId1), receiverId: Number(userId2) },
-                    { senderId: Number(userId2), receiverId: Number(userId1) },
-                ],
-            },
-            orderBy: { createdAt: "asc" },
-        });
+        const systemId = req.systemContext.systemId;
+        const userId1 = Number(req.params.userId1);
+        const userId2 = Number(req.params.userId2);
+        // Verificar se o usuário autenticado é parte da conversa
+        const currentUserId = req.user.id;
+        if (currentUserId !== userId1 && currentUserId !== userId2) {
+            res.status(403).json({ error: "Sem permissão para acessar esta conversa" });
+            return;
+        }
+        const messages = await chat_service_1.ChatService.getConversation(systemId, userId1, userId2);
         res.status(200).json(messages);
-        return;
     }
     catch (error) {
-        console.error("Erro ao buscar mensagens:", error);
-        res.status(500).json({ message: "Erro interno do servidor." });
-        return;
+        (0, errorHandler_1.handleError)(error, res);
     }
 };
 exports.getConversation = getConversation;
 const getChatContacts = async (req, res) => {
-    const { userId } = req.params;
     try {
-        const id = Number(userId);
-        const sentTo = await prisma.message.findMany({
-            where: { senderId: id },
-            select: { receiver: true },
-        });
-        const receivedFrom = await prisma.message.findMany({
-            where: { receiverId: id },
-            select: { sender: true },
-        });
-        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-        const usersMap = new Map();
-        // biome-ignore lint/complexity/noForEach: <explanation>
-        [...sentTo, ...receivedFrom].forEach((entry) => {
-            const user = "receiver" in entry ? entry.receiver : entry.sender;
-            if (user)
-                usersMap.set(user.id, user);
-        });
-        const uniqueUsers = Array.from(usersMap.values());
-        // Buscar última mensagem entre o userId e cada contato
-        const contactsWithLastMessage = await Promise.all(uniqueUsers.map(async (user) => {
-            const lastMessage = await prisma.message.findFirst({
-                where: {
-                    OR: [
-                        { senderId: id, receiverId: user.id },
-                        { senderId: user.id, receiverId: id },
-                    ],
-                },
-                orderBy: { createdAt: "desc" },
-            });
-            return {
-                ...user,
-                lastMessage: lastMessage
-                    ? {
-                        content: lastMessage.content,
-                        createdAt: lastMessage.createdAt,
-                        senderId: lastMessage.senderId,
-                    }
-                    : null,
-            };
-        }));
-        res.json(contactsWithLastMessage);
+        const systemId = req.systemContext.systemId;
+        const userId = req.user.id;
+        const contacts = await chat_service_1.ChatService.getChatContacts(systemId, userId);
+        res.status(200).json(contacts);
     }
     catch (error) {
-        console.error("Erro ao buscar contatos:", error);
-        res.status(500).json({ message: "Erro interno do servidor." });
+        (0, errorHandler_1.handleError)(error, res);
     }
 };
 exports.getChatContacts = getChatContacts;
+const getSystemMessages = async (req, res) => {
+    try {
+        // Apenas ADMIN pode ver todas as mensagens do sistema
+        if (req.user.role !== "ADMIN") {
+            res.status(403).json({ error: "Apenas administradores podem ver todas as mensagens" });
+            return;
+        }
+        const systemId = req.systemContext.systemId;
+        const messages = await chat_service_1.ChatService.getSystemMessages(systemId);
+        res.status(200).json(messages);
+    }
+    catch (error) {
+        (0, errorHandler_1.handleError)(error, res);
+    }
+};
+exports.getSystemMessages = getSystemMessages;

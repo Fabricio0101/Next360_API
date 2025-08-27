@@ -12,6 +12,7 @@ const clients_routes_1 = __importDefault(require("./routes/clients.routes"));
 const goals_routes_1 = __importDefault(require("./routes/goals.routes"));
 const sales_routes_1 = __importDefault(require("./routes/sales.routes"));
 const user_routes_1 = __importDefault(require("./routes/user.routes"));
+const system_routes_1 = __importDefault(require("./routes/system.routes"));
 const app = (0, express_1.default)();
 new client_1.PrismaClient();
 const corsOptions = {
@@ -43,6 +44,7 @@ app.use("/api", clients_routes_1.default);
 app.use("/api", goals_routes_1.default);
 app.use("/api", sales_routes_1.default);
 app.use("/api/users", user_routes_1.default);
+app.use("/api/system", system_routes_1.default);
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
