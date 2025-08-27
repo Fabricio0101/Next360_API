@@ -6,6 +6,8 @@ generator client {
   provider = "prisma-client-js"
 }
 
+/// @seed="ts-node prisma/seed.ts"
+
 enum Role {
   SUPER_ADMIN
   ADMIN

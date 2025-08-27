@@ -22,7 +22,8 @@
 		"postinstall": "prisma generate",
 		"start": "node dist/app.js",
 		"lint": "eslint . --ext .ts",
-		"format": "prettier --write ."
+		"format": "prettier --write .",
+		"seed": "ts-node prisma/seed.ts"
 	},
 	"devDependencies": {
 		"@types/bcrypt": "^5.0.2",
