@@ -23,6 +23,9 @@
 		"start": "node dist/app.js",
 		"lint": "eslint . --ext .ts",
 		"format": "prettier --write .",
+		"seed": "prisma db seed"
+	},
+	"prisma": {
 		"seed": "ts-node prisma/seed.ts"
 	},
 	"devDependencies": {
