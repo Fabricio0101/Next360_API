@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SystemService = void 0;
 const client_1 = require("@prisma/client");
-const hash_1 = require("src/utils/hash");
+const hash_1 = require("../utils/hash");
 const prisma = new client_1.PrismaClient();
 class SystemService {
     static async createSystem(systemData) {
